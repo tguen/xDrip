@@ -4,7 +4,6 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
-import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -109,12 +108,7 @@ public class Preferences extends BasePreferenceActivity implements SearchPrefere
     private static Preference profile_insulin_sensitivity_default;
     private static Preference profile_carb_ratio_default;
 
-    private static ListPreference locale_choice;
-    private static Preference force_english;
-    private static Preference nfc_expiry_days;
-
     private static AllPrefsFragment pFragment;
-    private BroadcastReceiver mibandStatusReceiver;
 
     // The following three variables enable us to create a common state from the input,
     // whether we scan from camera or a file, and continue with the same following
@@ -483,11 +477,6 @@ public class Preferences extends BasePreferenceActivity implements SearchPrefere
     }
 
     private static void refreshProfileRatios() {
-        profile_carb_ratio_default.setTitle(format_carb_ratio(profile_carb_ratio_default.getTitle().toString(), ProfileEditor.minMaxCarbs(ProfileEditor.loadData(false))));
-        profile_insulin_sensitivity_default.setTitle(format_insulin_sensitivity(profile_insulin_sensitivity_default.getTitle().toString(), ProfileEditor.minMaxSens(ProfileEditor.loadData(false))));
-    }
-
-    private static void restartPebble() {
     }
 
     private static Preference.OnPreferenceChangeListener sBindPreferenceSummaryToValueListener = new Preference.OnPreferenceChangeListener() {
@@ -881,7 +870,6 @@ public class Preferences extends BasePreferenceActivity implements SearchPrefere
         public void onCreate(Bundle savedInstanceState) {
             super.onCreate(savedInstanceState);
             this.prefs = PreferenceManager.getDefaultSharedPreferences(getActivity());
-            final DexCollectionType collectionType = DexCollectionType.getType(this.prefs.getString("dex_collection_method", "BluetoothWixel"));
 
             static_units = this.prefs.getString("units", "mgdl");
             addPreferencesFromResource(R.xml.pref_license);
@@ -908,7 +896,6 @@ public class Preferences extends BasePreferenceActivity implements SearchPrefere
 
             addPreferencesFromResource(R.xml.pref_data_sync);
             setupBarcodeConfigScanner();
-            setupBarcodeShareScanner();
             setupQrFromFile();
 
             addPreferencesFromResource(R.xml.pref_advanced_settings);
@@ -927,25 +914,13 @@ public class Preferences extends BasePreferenceActivity implements SearchPrefere
 
 
             final Preference collectionMethod = findPreference("dex_collection_method");
-            final Preference runInForeground = findPreference("run_service_in_foreground");
-            final Preference g5nonraw = findPreference("g5_non_raw_method");
-            final Preference predictiveBG = findPreference("predictive_bg");
-            final Preference interpretRaw = findPreference("interpret_raw");
 
             final ListPreference currentCalibrationPlugin = (ListPreference)findPreference("current_calibration_plugin");
             final PreferenceCategory collectionCategory = (PreferenceCategory) findPreference("collection_category");
 
-            final Preference scanShare = findPreference("scan_share2_barcode");
             final EditTextPreference transmitterId = (EditTextPreference) findPreference("dex_txid");
 
-
-            //final PreferenceScreen updateScreen = (PreferenceScreen) findPreference("xdrip_plus_update_settings");
-            final PreferenceScreen loggingScreen = (PreferenceScreen) findPreference("xdrip_logging_adv_settings");
-            final PreferenceCategory otherCategory = (PreferenceCategory) findPreference("other_category");
-            final PreferenceScreen calibrationAlertsScreen = (PreferenceScreen) findPreference("calibration_alerts_screen");
-            final PreferenceCategory alertsCategory = (PreferenceCategory) findPreference("alerts_category");
             final Preference disableAlertsStaleDataMinutes = findPreference("disable_alerts_stale_data_minutes");
-            final PreferenceScreen calibrationSettingsScreen = (PreferenceScreen) findPreference("xdrip_plus_calibration_settings");
             final PreferenceCategory displayCategory = (PreferenceCategory) findPreference("xdrip_plus_display_category");
 
 
@@ -1260,16 +1235,6 @@ public class Preferences extends BasePreferenceActivity implements SearchPrefere
 
         private void setupBarcodeConfigScanner() {
             findPreference("auto_configure").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
-                @Override
-                public boolean onPreferenceClick(Preference preference) {
-                    new AndroidBarcode(getActivity()).scan();
-                    return true;
-                }
-            });
-        }
-
-        private void setupBarcodeShareScanner() {
-            findPreference("scan_share2_barcode").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(Preference preference) {
                     new AndroidBarcode(getActivity()).scan();

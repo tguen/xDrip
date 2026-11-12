@@ -18,12 +18,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.text.InputType;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.GestureDetector;
 import android.view.KeyEvent;
-import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
@@ -32,9 +30,6 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -48,7 +43,15 @@ import com.eveningoutpost.dexdrip.g5model.DexSyncKeeper;
 import com.eveningoutpost.dexdrip.g5model.DexTimeKeeper;
 import com.eveningoutpost.dexdrip.g5model.Ob1G5StateMachine;
 import com.eveningoutpost.dexdrip.g5model.SensorDays;
-import com.eveningoutpost.dexdrip.models.*;
+import com.eveningoutpost.dexdrip.models.ActiveBgAlert;
+import com.eveningoutpost.dexdrip.models.ActiveBluetoothDevice;
+import com.eveningoutpost.dexdrip.models.BgReading;
+import com.eveningoutpost.dexdrip.models.BloodTest;
+import com.eveningoutpost.dexdrip.models.Calibration;
+import com.eveningoutpost.dexdrip.models.JoH;
+import com.eveningoutpost.dexdrip.models.ProcessInitialDataQuality;
+import com.eveningoutpost.dexdrip.models.Sensor;
+import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.services.Ob1G5CollectionService;
 import com.eveningoutpost.dexdrip.ui.BaseShelf;
 import com.eveningoutpost.dexdrip.ui.MicroStatus;
@@ -86,7 +89,6 @@ import lecho.lib.hellocharts.listener.ViewportChangeListener;
 import lecho.lib.hellocharts.model.Viewport;
 import lecho.lib.hellocharts.view.LineChartView;
 import lecho.lib.hellocharts.view.PreviewLineChartView;
-import lombok.Getter;
 import lombok.val;
 
 import static android.Manifest.permission.WRITE_EXTERNAL_STORAGE;
@@ -103,14 +105,12 @@ import static com.eveningoutpost.dexdrip.utilitymodels.Constants.SECOND_IN_MS;
 import static com.eveningoutpost.dexdrip.utils.DexCollectionType.DexcomG5;
 import static com.eveningoutpost.dexdrip.utils.DexCollectionType.GluPro;
 import static com.eveningoutpost.dexdrip.utils.DexCollectionType.LibreAlarm;
-import static com.eveningoutpost.dexdrip.utils.DexCollectionType.Medtrum;
 import static com.eveningoutpost.dexdrip.xdrip.gs;
 
 
 public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPermissionsResultCallback {
     private final static String TAG = "jamorham " + Home.class.getSimpleName();
     private final static boolean d = false;
-    private static final int MAX_INSULIN_PROFILES = 3;
     public final static String CREATE_TREATMENT_NOTE = "CREATE_TREATMENT_NOTE";
     public final static String BLOOD_TEST_ACTION = "BLOOD_TEST_ACTION";
     public final static String HOME_FULL_WAKEUP = "HOME_FULL_WAKEUP";
@@ -120,8 +120,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
     private final UiPing ui = new UiPing();
     public static boolean activityVisible = false;
     public static boolean blockTouches = false;
-    private static boolean is_follower = false;
-    private static boolean is_follower_set = false;
     private static boolean is_holo = true;
     private static boolean reset_viewport = false;
     private boolean updateStuff;
@@ -131,46 +129,14 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
     private long lastDataTick;
     private boolean screen_forced_on = false;
     public BgGraphBuilder bgGraphBuilder;
-    private Viewport tempViewport = new Viewport();
     public Viewport holdViewport = new Viewport();
-    private boolean isBTShare;
     private boolean isG5Share;
     private BroadcastReceiver _broadcastReceiver;
     private BroadcastReceiver newDataReceiver;
     private BroadcastReceiver statusReceiver;
     public LineChartView chart;
-    private ImageButton btnSpeak;
-    private ImageButton btnNote;
-    private ImageButton btnApprove;
-    private ImageButton btnCancel;
-    private ImageButton btnCarbohydrates;
-    private ImageButton btnBloodGlucose;
-    private ImageButton buttonInsulinSingleDose;
-    private ImageButton[] btnInsulinDose = new ImageButton[MAX_INSULIN_PROFILES];
-    private ImageButton btnTime;
-    private ImageButton btnUndo;
-    private ImageButton btnRedo;
-    private ImageButton btnVehicleMode;
-    private TextView voiceRecognitionText;
-    private TextView textCarbohydrates;
-    private TextView textBloodGlucose;
-    private TextView textInsulinSumDose;
-    private TextView[] textInsulinDose = new TextView[MAX_INSULIN_PROFILES];
-    private TextView textTime;
     private static final int REQ_CODE_BATTERY_OPTIMIZATION = 1996;
-    private static final int SHOWCASE_UNDO = 4;
-    private static final int SHOWCASE_REDO = 5;
-    private static final int SHOWCASE_NOTE_LONG = 6;
-    static final int SHOWCASE_MEGASTATUS = 10;
-    public static final int SHOWCASE_MDNS = 12;
-    public static final int SHOWCASE_REMINDER1 = 14;
-    public static final int SHOWCASE_REMINDER2 = 15;
-    public static final int SHOWCASE_REMINDER3 = 16;
-    public static final int SHOWCASE_REMINDER4 = 17;
-    public static final int SHOWCASE_REMINDER5 = 19;
-    public static final int SHOWCASE_REMINDER6 = 20;
     private static final float DEFAULT_CHART_HOURS = 2.5f;
-    private static double last_speech_time = 0;
     private static float hours = DEFAULT_CHART_HOURS;
     private PreviewLineChartView previewChart;
     private TextView dexbridgeBattery;
@@ -184,26 +150,12 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
     private boolean small_width = false;
     private boolean small_height = false;
     private boolean small_screen = false;
-    double thisglucosenumber = 0;
-    double thiscarbsnumber = 0;
-    double thisInsulinSumNumber = 0;
-    double[] thisinsulinnumber = new double[MAX_INSULIN_PROFILES];
-    double thistimeoffset = 0;
     private static String nexttoast;
-    boolean carbsset = false;
-    boolean[] insulinset = new boolean[MAX_INSULIN_PROFILES];
-    boolean insulinsumset = false;
-    boolean glucoseset = false;
-    boolean timeset = false;
     public AlertDialog dialog;
     private AlertDialog helper_dialog;
     private AlertDialog status_helper_dialog;
     private PopupInitialStatusHelperBinding initial_status_binding;
     private ActivityHomeBinding binding;
-    private boolean is_newbie;
-    private boolean checkedeula;
-    private static boolean has_libreblock = false;
-    private static boolean has_libreblock_set = false;
 
     @Inject
     BaseShelf homeShelf;
@@ -219,49 +171,20 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
 
     private static Activity mActivity;
 
-    @Getter
-    private volatile static String statusIOB = "";
-    private volatile static String statusBWP = "";
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         mActivity = this;
 
-        if (!xdrip.checkAppContext(getApplicationContext())) {
-            toast(gs(R.string.unusual_internal_context_problem__please_report));
-            Log.wtf(TAG, "xdrip.checkAppContext FAILED!");
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException e) {
-                // not much to do
-            }
-            if (!xdrip.checkAppContext(getApplicationContext())) {
-                toast(gs(R.string.cannot_start__please_report_context_problem));
-                finish();
-            }
-        }
-
-        xdrip.checkForcedEnglish(Home.this);
-
         super.onCreate(savedInstanceState);
         setTheme(R.style.AppThemeToolBarLite); // for toolbar mode
 
-
         Injectors.getHomeShelfComponent().inject(this);
-
-        if (!Experience.gotData()) {
-            homeShelf.set("source_wizard", true);
-            homeShelf.set("source_wizard_auto", true);
-        }
 
         nanoStatus = new NanoStatus("collector", 1000);
         expiryStatus = new NanoStatus("s-expiry", 15000);
 
-        set_is_follower();
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
-
-        checkedeula = checkEula();
 
         binding = ActivityHomeBinding.inflate(getLayoutInflater());
         binding.setVs(homeShelf);
@@ -309,38 +232,9 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
             this.notificationText.setTextSize(40);
         }
 
-        is_newbie = Experience.isNewbie();
-
-        if ((Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) && checkedeula) {
             if (Experience.installedForAtLeast(5 * Constants.MINUTE_IN_MS)) {
                 checkBatteryOptimization();
-            }
         }
-
-
-        // jamorham voice input et al
-        this.voiceRecognitionText = (TextView) findViewById(R.id.treatmentTextView);
-        this.textBloodGlucose = (TextView) findViewById(R.id.textBloodGlucose);
-        this.textCarbohydrates = (TextView) findViewById(R.id.textCarbohydrate);
-        this.textInsulinSumDose = (TextView) findViewById(R.id.textInsulinSumUnits);
-        this.textTime = (TextView) findViewById(R.id.textTimeButton);
-        this.btnBloodGlucose = (ImageButton) findViewById(R.id.bloodTestButton);
-        this.btnCarbohydrates = (ImageButton) findViewById(R.id.buttonCarbs);
-        this.textInsulinDose[0] = (TextView) findViewById(R.id.textInsulin1Units);
-        this.buttonInsulinSingleDose = (ImageButton) findViewById(R.id.buttonInsulin0);
-        this.btnInsulinDose[0] = (ImageButton) findViewById(R.id.buttonInsulin1);
-        this.textInsulinDose[1] = (TextView) findViewById(R.id.textInsulin2Units);
-        this.btnInsulinDose[1] = (ImageButton) findViewById(R.id.buttonInsulin2);
-        this.textInsulinDose[2] = (TextView) findViewById(R.id.textInsulin3Units);
-        this.btnInsulinDose[2] = (ImageButton) findViewById(R.id.buttonInsulin3);
-        this.btnCancel = (ImageButton) findViewById(R.id.cancelTreatment);
-        this.btnApprove = (ImageButton) findViewById(R.id.approveTreatment);
-        this.btnTime = (ImageButton) findViewById(R.id.timeButton);
-        this.btnUndo = (ImageButton) findViewById(R.id.btnUndo);
-        this.btnRedo = (ImageButton) findViewById(R.id.btnRedo);
-        this.btnVehicleMode = (ImageButton) findViewById(R.id.vehicleModeButton);
-
-        hideAllTreatmentButtons();
 
         final DisplayMetrics dm = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getMetrics(dm);
@@ -368,7 +262,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         }
         activityVisible = true;
 
-
         statusReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
@@ -378,8 +271,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         // handle incoming extras
         final Bundle bundle = getIntent().getExtras();
         processIncomingBundle(bundle);
-
-        checkBadSettings();
 
         currentBgValueText.setText(""); // clear any design prototyping default
     }
@@ -425,175 +316,11 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
 
     ////
 
-    private void refreshStatusLine() {
-        try {
-            final String status = ((statusIOB.length() > 0) ? ("IoB: " + statusIOB) : "")
-                    + ((statusBWP.length() > 0) ? (" " + statusBWP) : "");
-            Log.d(TAG, "Refresh Status Line: " + status);
-            //if (status.length() > 0) {
-            getSupportActionBar().setSubtitle(status);
-            // }
-        } catch (NullPointerException e) {
-            Log.e(TAG, "Could not set subtitle due to null pointer exception: " + e);
-        }
-    }
-
     public static void updateStatusLine(String key, String value) {
         final Intent homeStatus = new Intent(Intents.HOME_STATUS_ACTION);
         homeStatus.putExtra(key, value);
         LocalBroadcastManager.getInstance(xdrip.getAppContext()).sendBroadcast(homeStatus);
         Log.d(TAG, "Home Status update: " + key + " / " + value);
-    }
-
-    private void checkBadSettings() {
-        if (Pref.getBoolean("predictive_bg", false)) {
-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
-            builder.setTitle(gs(R.string.settings_issue));
-            builder.setMessage(gs(R.string.you_have_an_old_experimental_glucose_prediction_setting_enabled__this_is_not_recommended_and_could_mess_things_up_badly__shall_i_disable_this_for_you));
-
-            builder.setPositiveButton(gs(R.string.yes_please), (dialog, which) -> {
-                dialog.dismiss();
-                Pref.setBoolean("predictive_bg", false);
-                toast(gs(R.string.setting_disabled_));
-            });
-
-            builder.setNegativeButton(R.string.no_i_really_know, (dialog, which) -> dialog.dismiss());
-
-            AlertDialog alert = builder.create();
-            alert.show();
-        }
-    }
-
-    // handle sending the intent
-    private synchronized void processFingerStickCalibration(final double glucosenumber, final double timeoffset, boolean dontask) {
-        JoH.clearCache();
-        UserError.Log.uel(TAG, "Processing Finger stick Calibration with values: glucose: " + glucosenumber + " timeoffset: " + timeoffset + " full auto: " + dontask);
-        if (glucosenumber > 0) {
-
-            if (timeoffset < 0) {
-                toaststaticnext(gs(R.string.got_calibration_in_the_future__cannot_process));
-                return;
-            }
-
-            final Intent calintent = new Intent(getApplicationContext(), AddCalibration.class);
-            calintent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            calintent.putExtra("timestamp", tsl());
-            calintent.putExtra("bg_string", JoH.qs(glucosenumber));
-            calintent.putExtra("bg_age", Long.toString((long) (timeoffset / 1000)));
-            calintent.putExtra("allow_undo", "true");
-            calintent.putExtra("cal_source", "processFingerStringCalibration");
-            Log.d(TAG, "processFingerStickCalibration number: " + glucosenumber + " offset: " + timeoffset);
-
-            if (dontask) {
-                if (PersistentStore.getDouble("last-auto-calibration-value") == glucosenumber) {
-                    UserError.Log.wtf(TAG, "Rejecting auto calibration as it is the same as last: " + glucosenumber);
-                } else {
-                    PersistentStore.setDouble("last-auto-calibration-value", glucosenumber);
-                    Log.d(TAG, "Proceeding with calibration intent without asking");
-                    startIntentThreadWithDelayedRefresh(calintent);
-                }
-            } else {
-                AlertDialog.Builder builder = new AlertDialog.Builder(this);
-                builder.setTitle(String.format(gs(R.string.use_for_calibration), JoH.qs(glucosenumber, 1)));
-                builder.setMessage(gs(R.string.do_you_want_to_use_this_synced_fingerstick_blood_glucose_result_to_calibrate_with__you_can_change_when_this_dialog_is_displayed_in_settings));
-
-                builder.setPositiveButton(gs(R.string.yes_calibrate), (dialog, which) -> {
-                    calintent.putExtra("note_only", "false");
-                    calintent.putExtra("from_interactive", "true");
-                    startIntentThreadWithDelayedRefresh(calintent);
-                    dialog.dismiss();
-                });
-
-                builder.setNegativeButton(gs(R.string.no), (dialog, which) -> dialog.dismiss());
-
-                AlertDialog alert = builder.create();
-                alert.show();
-            }
-        }
-    }
-
-    // handle sending the intent
-    private void processCalibrationNoUI(final double glucosenumber, final double timeoffset) {
-        if (glucosenumber > 0) {
-
-            if (timeoffset < 0) {
-                toaststaticnext(gs(R.string.got_calibration_in_the_future__cannot_process));
-                return;
-            }
-
-            final Intent calintent = new Intent(getApplicationContext(), AddCalibration.class);
-
-            calintent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            calintent.putExtra("timestamp", tsl());
-            calintent.putExtra("bg_string", JoH.qs(glucosenumber));
-            calintent.putExtra("bg_age", Long.toString((long) (timeoffset / 1000)));
-            calintent.putExtra("allow_undo", "true");
-            calintent.putExtra("cal_source", "processCalibrationNoUi");
-            Log.d(TAG, "ProcessCalibrationNoUI number: " + glucosenumber + " offset: " + timeoffset);
-
-            final String calibration_type = Pref.getString("treatment_fingerstick_calibration_usage", "ask");
-            Log.d(TAG, "Creating blood test record from input data");
-            BloodTest.createFromCal(glucosenumber, timeoffset, "Manual Entry");
-            if (!Pref.getBooleanDefaultFalse("bluetooth_meter_for_calibrations_auto")) { // If automatic calibration is disabled
-                if (calibration_type.equals("ask")) {
-                    AlertDialog.Builder builder = new AlertDialog.Builder(this);
-                    builder.setTitle(gs(R.string.use_bg_for_calibration));
-                    builder.setMessage(gs(R.string.do_you_want_to_use_this_entered_fingerstick_blood_glucose_test_to_calibrate_with__you_can_change_when_this_dialog_is_displayed_in_settings));
-
-                    builder.setPositiveButton(gs(R.string.yes_calibrate), (dialog, which) -> {
-                        calintent.putExtra("note_only", "false");
-                        calintent.putExtra("from_interactive", "true");
-                        startIntentThreadWithDelayedRefresh(calintent);
-                        dialog.dismiss();
-                    });
-
-                    builder.setNegativeButton(gs(R.string.no), (dialog, which) -> {
-                        dialog.dismiss();
-                    });
-
-                    AlertDialog alert = builder.create();
-                    alert.show();
-
-                } else if (calibration_type.equals("auto")) {
-                    if ((!Pref.getBooleanDefaultFalse("bluetooth_meter_for_calibrations_auto"))
-                            && (DexCollectionType.getDexCollectionType() != DexCollectionType.Follower)
-                            && (JoH.pratelimit("ask_about_auto_calibration", 86400 * 30))) {
-                        final AlertDialog.Builder builder = new AlertDialog.Builder(this);
-                        builder.setTitle(gs(R.string.enable_automatic_calibration));
-                        builder.setMessage(gs(R.string.entered_blood_tests_which_occur_during_flat_trend_periods_can_automatically_be_used_to_recalibrate_after_20_minutes_this_should_provide_the_most_accurate_method_to_calibrate_with__do_you_want_to_enable_this_feature));
-
-                        builder.setPositiveButton(gs(R.string.yes_enable), (dialog, which) -> {
-                            Pref.setBoolean("bluetooth_meter_for_calibrations_auto", true);
-                            JoH.static_toast_long(gs(R.string.automated_calibration_enabled));
-                            dialog.dismiss();
-                        });
-
-                        builder.setNegativeButton(gs(R.string.no), (dialog, which) -> dialog.dismiss());
-
-                        final AlertDialog alert = builder.create();
-                        alert.show();
-                    }
-                    // offer choice to enable auto-calibration mode if not already enabled on pratelimit
-                } else if (calibration_type.equals("never")) {
-                } else {
-                    // if use for calibration == "no" then this is a "note_only" type, otherwise it isn't
-                    calintent.putExtra("note_only", calibration_type.equals("never") ? "true" : "false");
-                    startIntentThreadWithDelayedRefresh(calintent);
-                }
-            }
-        }
-    }
-
-    static void startIntentThreadWithDelayedRefresh(final Intent intent) {
-        new Thread() {
-            @Override
-            public void run() {
-                xdrip.getAppContext().startActivity(intent);
-                staticRefreshBGCharts();
-            }
-        }.start();
-
-        JoH.runOnUiThreadDelayed(Home::staticRefreshBGCharts, 4000);
     }
 
     private void processIncomingBundle(Bundle bundle) {
@@ -626,14 +353,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
                 final PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT);
                 JoH.showNotification(bundle.getString(SHOW_NOTIFICATION), bundle.getString("notification_body"), pendingIntent, notification_id, true, true, true);
                 UserError.Log.uel(TAG, bundle.getString("notification_body"));
-            } else if (bundle.getString(Home.BLUETOOTH_METER_CALIBRATION) != null) {
-                try {
-                    processFingerStickCalibration(JoH.tolerantParseDouble(bundle.getString(Home.BLUETOOTH_METER_CALIBRATION), 0d),
-                            JoH.tolerantParseDouble(bundle.getString(Home.BLUETOOTH_METER_CALIBRATION + "2"), -1d),
-                            bundle.getString(Home.BLUETOOTH_METER_CALIBRATION + "3") != null && bundle.getString(Home.BLUETOOTH_METER_CALIBRATION + "3").equals("auto"));
-                } catch (NumberFormatException e) {
-                    JoH.static_toast_long(gs(R.string.number_error_) + e);
-                }
             } else if (bundle.getString("choice-intent") != null) {
                 CompatibleApps.showChoiceDialog(this, bundle.getParcelable("choice-intentx"));
             } else if (bundle.getString("numberIconTest") != null) {
@@ -675,8 +394,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
                                 dialog12.dismiss();
                                 bt.removeState(BloodTest.STATE_VALID);
                                 NativeCalibrationPipe.removePendingCalibration((int) bt.mgdl);
-                                if (Home.get_show_wear_treatments())
-                                    BloodTest.pushBloodTestSyncToWatch(bt, false);
                                 staticRefreshBGCharts();
                                 JoH.static_toast_short(gs(R.string.deleted));
                             });
@@ -739,52 +456,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         startActivity(new Intent(this, EventLogActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("events", ""));
     }
 
-    private boolean hideTreatmentButtonsIfAllDone() {
-            hideAllTreatmentButtons(); // we clear values here also
-            return true;
-    }
-
-    private void hideAllTreatmentButtons() {
-        textBloodGlucose.setVisibility(View.INVISIBLE);
-        textCarbohydrates.setVisibility(View.INVISIBLE);
-        btnApprove.setVisibility(View.INVISIBLE);
-        btnCancel.setVisibility(View.INVISIBLE);
-        btnCarbohydrates.setVisibility(View.INVISIBLE);
-        textInsulinSumDose.setVisibility(View.INVISIBLE);
-        for (int i = 0; i < MAX_INSULIN_PROFILES; i++) {
-            textInsulinDose[i].setVisibility(View.INVISIBLE);
-            btnInsulinDose[i].setVisibility(View.INVISIBLE);
-        }
-        buttonInsulinSingleDose.setVisibility(View.INVISIBLE);
-        btnBloodGlucose.setVisibility(View.INVISIBLE);
-        voiceRecognitionText.setVisibility(View.INVISIBLE);
-        textTime.setVisibility(View.INVISIBLE);
-        btnTime.setVisibility(View.INVISIBLE);
-
-        // zeroing code could be functionalized
-        thiscarbsnumber = 0;
-        thisInsulinSumNumber = 0;
-        insulinsumset = false;
-        for (int i = 0; i < MAX_INSULIN_PROFILES; i++)
-        {
-            Log.d(TAG,"INSULINSET: "+i+" "+thisinsulinnumber.length+" "+insulinset.length);
-            thisinsulinnumber[i] = 0;
-            insulinset[i] = false;
-        }
-        thistimeoffset = 0;
-        thisglucosenumber = 0;
-        carbsset = false;
-        glucoseset = false;
-        timeset = false;
-
-        if (chart != null) {
-            chart.setAlpha((float) 1);
-        }
-    }
-
-    public void promptSpeechNoteInput(View abc) {
-    }
-
 
     public static void toaststatic(final String msg) {
         nexttoast = msg;
@@ -822,10 +493,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         return getString(R.string.home_screen);
     }
 
-    private boolean checkEula() {
-                return true;
-    }
-
     public static void staticRefreshBGCharts() {
         staticRefreshBGCharts(false);
     }
@@ -845,20 +512,9 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         }
     }
 
-    private void handleFlairColors() {
-    }
-
     @Override
     protected void onResume() {
         super.onResume();
-        xdrip.checkForcedEnglish(xdrip.getAppContext());
-        handleFlairColors();
-        checkEula();
-        set_is_follower();
-        // status line must only have current bwp/iob data
-        statusIOB = "";
-        statusBWP = "";
-        refreshStatusLine();
         nanoStatus.setRunning(true);
         expiryStatus.setRunning(true);
 
@@ -879,7 +535,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
                     if (msSince(lastDataTick) > SECOND_IN_MS * 30) {
                         Inevitable.task("process-time-tick", 300, () -> runOnUiThread(() -> {
                             updateCurrentBgInfo("time tick");
-                            updateHealthInfo("time_tick");
                         }));
                     }
                 }
@@ -890,7 +545,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
             public void onReceive(Context ctx, Intent intent) {
                 lastDataTick = tsl();
                 updateCurrentBgInfo("new data");
-                updateHealthInfo("new_data");
             }
         };
 
@@ -903,7 +557,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
 
         activityVisible = true;
         updateCurrentBgInfo("generic on resume");
-        updateHealthInfo("generic on resume");
 
         if (homeShelf.getDefaultFalse("source_wizard_auto")) {
             if (Experience.gotData()) {
@@ -1024,13 +677,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
             }
             previewChart.setVisibility(homeShelf.get("chart_preview") ? View.VISIBLE : View.GONE);
         }
-
-        if (insulinsumset || glucoseset || carbsset || timeset) {
-            if (chart != null) {
-                chart.setAlpha((float) 0.10);
-                // TODO also set buttons alpha
-            }
-        }
     }
 
 
@@ -1062,93 +708,24 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         }
     }
 
-    private static void set_is_follower() {
-        is_follower = PreferenceManager.getDefaultSharedPreferences(xdrip.getAppContext()).getString("dex_collection_method", "").equals("Follower");
-        is_follower_set = true;
-    }
-
     public static boolean get_follower() {
-        if (!is_follower_set) set_is_follower();
-        return Home.is_follower;
-    }
-
-    private static void setHasLibreblock() {
-    }
-
-    public static boolean hasLibreblock() {
-        if (!has_libreblock_set) setHasLibreblock();
-        return has_libreblock;
+        return false;
     }
 
     public static boolean get_is_libre_whole_house_collector() {
-        return Pref.getBooleanDefaultFalse("libre_whole_house_collector");
+        return false;
     }
 
     public static boolean get_engineering_mode() {
-        return Pref.getBooleanDefaultFalse("engineering_mode");
-    }
-
-    public static boolean get_master() {
-        // TODO optimize this
-        return (!get_follower()) && (Pref.getBooleanDefaultFalse("plus_follow_master"));
-    }
-
-    public static boolean get_master_or_follower() {
-        return get_follower() || get_master();
-    }
-
-    public static boolean get_show_wear_treatments() {
-        return Pref.getBooleanDefaultFalse("wear_sync") &&
-                Pref.getBooleanDefaultFalse("show_wear_treatments");
+        return false;
     }
 
     public static boolean get_forced_wear() {
-        return Pref.getBooleanDefaultFalse("wear_sync") &&
-                Pref.getBooleanDefaultFalse("enable_wearG5") &&
-                Pref.getBooleanDefaultFalse("force_wearG5");
-    }
-
-    public static boolean get_enable_wear() {
-        return Pref.getBooleanDefaultFalse("wear_sync") &&
-                Pref.getBooleanDefaultFalse("enable_wearG5");
-    }
-
-    public static void startWatchUpdaterService(Context context, String action, String logTag) {
-    }
-
-    public static void startWatchUpdaterService(Context context, String action, String logTag, String key, String value) {
-    }
-
-    public static void startWatchUpdaterService(Context context, String action, String logTag, String key, boolean value) {
+        return false;
     }
 
     public static boolean get_holo() {
         return Home.is_holo;
-    }
-
-    public void toggleStepsVisibility(View v) {
-        Pref.setBoolean("show_pebble_movement_line", !Pref.getBoolean("show_pebble_movement_line", true));
-        staticRefreshBGCharts();
-    }
-
-    public void sourceWizardButtonClick(View v) {
-        SourceWizard.start(Home.this, true);
-    }
-
-    private long whichTimeLocked() {
-        return PersistentStore.getLong("home-locked-hours");
-    }
-
-    private void setHourLocked(float value) {
-        PersistentStore.setLong("home-locked-hours", (long) value);
-    }
-
-    public boolean isHourLocked(long hour) {
-        return (whichTimeLocked() == hour);
-    }
-
-    public boolean isHourLocked(long hour, int ping) {
-        return isHourLocked(hour);
     }
 
     private void setHoursViewPort(final String source) {
@@ -1216,51 +793,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
 
     }
 
-    // set the chart viewport to whatever the button push represents
-    public void timeButtonClick(View v) {
-        hours = getButtonHours(v);
-        setHoursViewPort("timeButtonClick");
-    }
-
-    private long getButtonHours(View v) {
-        long this_button_hours = 3;
-        switch (v.getId()) {
-            case R.id.hourbutton3:
-                this_button_hours = 3;
-                break;
-            case R.id.hourbutton6:
-                this_button_hours = 6;
-                break;
-            case R.id.hourbutton12:
-                this_button_hours = 12;
-                break;
-            case R.id.hourbutton24:
-                this_button_hours = 24;
-                break;
-        }
-        return this_button_hours;
-    }
-
-    // set the chart viewport to whatever the button push represents
-    public boolean timeButtonLongClick(View v) {
-        final long this_button_hours = getButtonHours(v);
-        if (isHourLocked(this_button_hours)) {
-            // unlock
-            setHourLocked(0);
-            hours = DEFAULT_CHART_HOURS;
-        } else {
-            hours = this_button_hours;
-            setHourLocked(hours);
-            setHoursViewPort("timeButtonLongClick");
-        }
-
-        ui.bump();
-        return false;
-    }
-
-    private void updateHealthInfo(String caller) {
-    }
-
     private void updateCurrentBgInfo(final String source) {
         Log.d(TAG, "updateCurrentBgInfo from: " + source);
 
@@ -1275,7 +807,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
             // TODO above reset viewport thing seems defunct now
         }
         setupCharts(source);
-        initializeGraphicTrendArrow();
         final TextView notificationText = (TextView) findViewById(R.id.notices);
         final TextView lowPredictText = (TextView) findViewById(R.id.lowpredict);
         if (BgGraphBuilder.isXLargeTablet(getApplicationContext())) {
@@ -1285,75 +816,14 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         notificationText.setText("");
         notificationText.setTextColor(Color.RED);
 
-        UndoRedo.purgeQueues();
-
-        if (UndoRedo.undoListHasItems()) {
-            btnUndo.setVisibility(View.VISIBLE);
-            showcasemenu(SHOWCASE_UNDO);
-        } else {
-            btnUndo.setVisibility(View.INVISIBLE);
-        }
-
-        if (UndoRedo.redoListHasItems()) {
-            btnRedo.setVisibility(View.VISIBLE);
-            showcasemenu(SHOWCASE_REDO);
-        } else {
-            btnRedo.setVisibility(View.INVISIBLE);
-        }
-
         final DexCollectionType collector = DexCollectionType.getDexCollectionType();
-        // TODO unify code using DexCollectionType methods
-        boolean isBTWixelOrLimiTTer = CollectionServiceStarter.isBTWixelOrLimiTTer(getApplicationContext());
-        // port this lot to DexCollectionType to avoid multiple lookups of the same preference
-        boolean isDexbridgeWixel = CollectionServiceStarter.isDexBridgeOrWifiandDexBridge();
-        boolean isWifiBluetoothWixel = CollectionServiceStarter.isWifiandBTWixel(getApplicationContext());
-        boolean isWifiandBTLibre = CollectionServiceStarter.isWifiandBTLibre(getApplicationContext());
-
-        isBTShare = CollectionServiceStarter.isBTShare(getApplicationContext());
         isG5Share = CollectionServiceStarter.isBTG5(getApplicationContext());
-        boolean isWifiWixel = CollectionServiceStarter.isWifiWixel(getApplicationContext());
-        boolean isWifiLibre = CollectionServiceStarter.isWifiLibre(getApplicationContext());
         alreadyDisplayedBgInfoCommon = false; // reset flag
-        if (isBTShare) {
-            updateCurrentBgInfoForBtShare(notificationText);
-        }
         if (isG5Share) {
-            updateCurrentBgInfoCommon(collector, notificationText);
-        }
-        if (isBTWixelOrLimiTTer || isDexbridgeWixel || isWifiBluetoothWixel || isWifiandBTLibre) {
-            updateCurrentBgInfoForBtBasedWixel(collector, notificationText);
-        }
-        if (isWifiWixel || isWifiBluetoothWixel || isWifiandBTLibre || isWifiLibre || collector.equals(DexCollectionType.Mock)) {
-            updateCurrentBgInfoForWifiWixel(collector, notificationText);
-        } else if (is_follower || collector.isPassive()) {
-            displayCurrentInfo();
-            Inevitable.task("home-notifications-start", 5000, Notifications::start);
-            // TODO add dexcollectiontype set handling for these
-        } else if (!alreadyDisplayedBgInfoCommon && (collector == LibreAlarm || collector == Medtrum || collector == GluPro)) {
             updateCurrentBgInfoCommon(collector, notificationText);
         }
         if (collector.equals(DexCollectionType.Disabled)) {
             notificationText.append(getString(R.string.__data_source_disabled));
-            if (!Experience.gotData()) {
-                // TODO should this move to Experience::processSteps ?
-                final Activity activity = this;
-                JoH.runOnUiThreadDelayed(() -> {
-                    if ((dialog == null || !dialog.isShowing())) {
-                        if (JoH.ratelimit("start_source_wizard", 30)) {
-                            SourceWizard.start(activity, false);
-                        }
-                    }
-                }, 500);
-
-            }
-        } else if (collector.equals(DexCollectionType.Mock)) {
-            notificationText.append("\n USING FAKE DATA SOURCE !!!");
-            if (MockDataSource.getDivisorScale() == 1500000) {
-                notificationText.append(" F");
-            }
-            if (MockDataSource.getAmplifyConst() == 330000) {
-                notificationText.append(" Amp");
-            }
         }
         if (Pref.getLong("alerts_disabled_until", 0) > new Date().getTime()) {
             notificationText.append("\n " + getString(R.string.all_alerts_currently_disabled));
@@ -1653,7 +1123,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         if ((status_helper_dialog != null) && (status_helper_dialog.isShowing()))
             status_helper_dialog.dismiss();
         if ((helper_dialog != null) && (helper_dialog.isShowing())) return;
-        if (btnApprove.getVisibility() == View.VISIBLE) return;
         if (JoH.ratelimit("calibrate-sensor_prompt", 10)) {
             final AlertDialog.Builder builder = new AlertDialog.Builder(this);
             final Context context = this;
@@ -1770,7 +1239,7 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         }
 
         final int sensor_age = Pref.getInt("nfc_sensor_age", 0);
-        if (sensor_age > 0 && (DexCollectionType.hasLibre() || hasLibreblock())) {
+        if (sensor_age > 0) {
             final String age_problem = (Pref.getBooleanDefaultFalse("nfc_age_problem") ? " \u26A0\u26A0\u26A0" : "");
             if (Pref.getBoolean("nfc_show_age", true)) {
                 sensorAge.setText(getResources().getQuantityString(R.plurals.sensor_age, sensor_age / 1440, JoH.qs(((double) sensor_age) / 1440, 1)) + age_problem);
@@ -1806,9 +1275,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         }
         final BgReading lastBgReading = BgReading.lastNoSenssor();
         boolean predictive = PreferenceManager.getDefaultSharedPreferences(getApplicationContext()).getBoolean("predictive_bg", false);
-        if (isBTShare) {
-            predictive = false;
-        }
         if (lastBgReading != null) {
 
             // detect broken data from G5 or other sources
@@ -1942,7 +1408,7 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         }
 
         // do we actually need to do this query here if we again do it in unitizedDeltaString
-        List<BgReading> bgReadingList = BgReading.latest(2, is_follower);
+        List<BgReading> bgReadingList = BgReading.latest(2, false);
         if (bgReadingList != null && bgReadingList.size() == 2) {
             // same logic as in xDripWidget (refactor that to BGReadings to avoid redundancy / later inconsistencies)?
 
@@ -2003,90 +1469,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         processIncomingBundle(bundle);
     }
 
-    private synchronized void showcasemenu(int option) {
-    }
-
-    public void undoButtonClick(View myitem) {
-        if (UndoRedo.undoNextItem()) staticRefreshBGCharts();
-    }
-
-    public void redoButtonClick(View myitem) {
-        if (UndoRedo.redoNextItem()) staticRefreshBGCharts();
-    }
-
-    public void noteDefaultMethodChanged(View myitem) {
-        Pref.setBoolean("default_to_voice_notes", !Pref.getBooleanDefaultFalse("default_to_voice_notes"));
-    }
-
-    public void showNoteTextInputDialog(View myitem) {
-        showNoteTextInputDialog(myitem, tsl(), -1);
-    }
-
-    public void showNoteTextInputDialog(View myitem, final long timestamp) {
-        showNoteTextInputDialog(myitem, timestamp, -1);
-    }
-
-    public void showNoteTextInputDialog(View myitem, final long timestamp, final double position) {
-        Log.d(TAG, "showNoteTextInputDialog: ts:" + timestamp + " pos:" + position);
-        AlertDialog.Builder dialogBuilder = new AlertDialog.Builder(this);
-        LayoutInflater inflater = this.getLayoutInflater();
-        final View dialogView = inflater.inflate(R.layout.note_dialog_phone, null);
-        dialogBuilder.setView(dialogView);
-
-        final EditText edt = (EditText) dialogView.findViewById(R.id.treatment_note_edit_text);
-        final CheckBox cbx = (CheckBox) dialogView.findViewById(R.id.default_to_voice_input);
-        cbx.setChecked(Pref.getBooleanDefaultFalse("default_to_voice_notes"));
-
-        dialogBuilder.setTitle(R.string.treatment_note);
-        //dialogBuilder.setMessage("Enter text below");
-        dialogBuilder.setPositiveButton(R.string.done, (dialog, whichButton) -> {
-            String treatment_text = edt.getText().toString().trim();
-            Log.d(TAG, "Got treatment note: " + treatment_text);
-            Treatments.create_note(treatment_text, timestamp, position); // timestamp?
-            Home.staticRefreshBGCharts();
-
-            if (treatment_text.length() > 0) {
-                // display snackbar of the snackbar
-                final View.OnClickListener mOnClickListener = v -> Home.startHomeWithExtra(xdrip.getAppContext(), Home.CREATE_TREATMENT_NOTE, Long.toString(timestamp), "-1"); // Let's not enter a y position to avoid having to worry about BG units
-                Home.snackBar(R.string.add_note, getString(R.string.added) + ":    " + treatment_text, mOnClickListener, mActivity);
-            }
-
-            if (Pref.getBooleanDefaultFalse("default_to_voice_notes")) {
-                showcasemenu(SHOWCASE_NOTE_LONG);
-            }
-        });
-        dialogBuilder.setNegativeButton(getString(R.string.cancel), (dialog, whichButton) -> {
-            if (Pref.getBooleanDefaultFalse("default_to_voice_notes")) {
-                showcasemenu(SHOWCASE_NOTE_LONG);
-            }
-
-        });
-        if (Treatments.byTimestamp(timestamp, (int) (2.5 * MINUTE_IN_MS)) != null) {
-            dialogBuilder.setNeutralButton(R.string.delete, (dialog, whichButton) -> {
-                // are you sure?
-                final AlertDialog.Builder builder = new AlertDialog.Builder(mActivity);
-                builder.setTitle(gs(R.string.confirm_delete));
-                builder.setMessage(gs(R.string.are_you_sure_you_want_to_delete_this_treatment));
-                builder.setPositiveButton(gs(R.string.yes_delete), (dialog1, which) -> {
-                    dialog1.dismiss();
-                    Treatments.delete_by_timestamp(timestamp, (int) (2.5 * MINUTE_IN_MS), true); // 2.5 min resolution
-                    staticRefreshBGCharts();
-                    JoH.static_toast_short(gs(R.string.deleted));
-                });
-                builder.setNegativeButton(gs(R.string.no), (dialog12, which) -> dialog12.dismiss());
-                final AlertDialog alert = builder.create();
-                alert.show();
-            });
-        }
-        dialog = dialogBuilder.create();
-        edt.setInputType(InputType.TYPE_CLASS_TEXT);
-        edt.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus && dialog != null)
-                dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
-        });
-        dialog.show();
-    }
-
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         switch (event.getKeyCode()) {
@@ -2111,19 +1493,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         }
         if (d) Log.d(TAG, "Keydown event: " + keyCode + " event: " + event.toString());
         return super.onKeyDown(keyCode, event);
-    }
-
-    public void initializeGraphicTrendArrow() {
-        if (homeShelf.get("graphic_trend_arrow")) {
-            if (itr == null) {
-                itr = TrendArrowFactory.create(findViewById(R.id.trendArrow));
-            }
-        } else {
-            if (itr != null) {
-                itr.update(null);
-                itr = null;
-            }
-        }
     }
 
     public static double convertToMgDlIfMmol(double value) {
@@ -2173,7 +1542,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
                 updatingPreviewViewport = true;
                 chart.setZoomType(ZoomType.HORIZONTAL);
                 chart.setCurrentViewport(newViewport);
-                tempViewport = newViewport;
                 updatingPreviewViewport = false;
             }
             if (updateStuff) {
@@ -2222,7 +1590,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         if (TrendArrowFactory.setType(position)) {
             showArrowConfigurator(selectedItemView, false, false);
             itr = null;
-            initializeGraphicTrendArrow();
             showArrowConfigurator(selectedItemView, true, true);
         }
     }

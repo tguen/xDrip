@@ -23,8 +23,6 @@ import com.eveningoutpost.dexdrip.utilitymodels.PrefsViewImpl;
 import com.eveningoutpost.dexdrip.databinding.ActivityDoubleCalibrationBinding;
 import com.eveningoutpost.dexdrip.utils.ActivityWithMenu;
 
-import static com.eveningoutpost.dexdrip.Home.startWatchUpdaterService;
-
 
 public class DoubleCalibrationActivity extends ActivityWithMenu {
     Button button;

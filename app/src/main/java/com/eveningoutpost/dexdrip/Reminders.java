@@ -77,7 +77,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import lombok.val;
 
 import static android.app.PendingIntent.FLAG_UPDATE_CURRENT;
-import static com.eveningoutpost.dexdrip.Home.SHOWCASE_REMINDER3;
 import static com.eveningoutpost.dexdrip.models.JoH.dateTimeText;
 import static com.eveningoutpost.dexdrip.models.JoH.hourMinuteString;
 import static com.eveningoutpost.dexdrip.models.JoH.msSince;
@@ -163,12 +162,6 @@ public class Reminders extends ActivityWithRecycler implements SensorEventListen
 
         final Bundle bundle = getIntent().getExtras();
         processIncomingBundle(bundle);
-
-
-        if (reminders.size() == 0) {
-            //JoH.static_toast_long("No reminders yet, add one!"); // replace with showcase?
-            showcase(this, Home.SHOWCASE_REMINDER1);
-        }
     }
 
 
@@ -1073,8 +1066,6 @@ public class Reminders extends ActivityWithRecycler implements SensorEventListen
                     PersistentStore.setLong("reminders-last-repeating", repeatingCheckbox.isChecked() ? 1 : 2);
                     PersistentStore.setLong("reminders-last-chimeonly", chimeOnlyCheckbox.isChecked() ? 1 : 2);
                     PersistentStore.setLong("reminders-last-alternating", alternatingCheckbox.isChecked() ? 1 : 2);
-
-                    showcase(activity, Home.SHOWCASE_REMINDER2);
                 } else {
                     JoH.static_toast_long(xdrip.getAppContext().getString(R.string.something_went_wrong_reminder));
                 }
@@ -1268,7 +1259,6 @@ public class Reminders extends ActivityWithRecycler implements SensorEventListen
             if (floatingsnooze != null) {
                 animateSnoozeFloater(floatingsnooze.getHeight(), 0, new DecelerateInterpolator(1.5f));
                 floatingsnooze.setVisibility(View.VISIBLE);
-                showcase(this, SHOWCASE_REMINDER3);
             }
         }
         hideKeyboard(recyclerView);

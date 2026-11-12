@@ -245,11 +245,6 @@ public class EventLogActivity extends BaseAppCompatActivity {
         startActivity(new Intent(this, ErrorsActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("events", ""));
     }
 
-    // menu item action
-    public void returnHome(MenuItem x) {
-        startActivity(new Intent(this, Home.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-    }
-
     // push a query in to search box
     private void pushSearch(String query, boolean submit) {
         if (searchItem != null && searchView != null) {

@@ -125,7 +125,7 @@
             android:name=".receiver.InfoContentProvider"
             android:authorities="${applicationId}.contentprovider"
             android:enabled="true"
-            android:exported="true"></provider>
+            android:exported="true"/>
 
         <activity
             android:name=".Home"
@@ -143,11 +143,6 @@
             android:configChanges="orientation|screenSize"
             android:label="@string/title_activity_bluetooth_scan" />
 
-        <service
-            android:name=".services.DexCollectionService"
-            android:enabled="true"
-            android:exported="true"
-            android:foregroundServiceType="connectedDevice|location" />
         <service
             android:name=".services.broadcastservice.BroadcastService"
             android:enabled="true"
@@ -185,10 +180,6 @@
             android:name=".BGHistory"
             android:configChanges="orientation|screenSize"
             android:label="@string/glucose_history" />
-        <activity
-            android:name=".NoteSearch"
-            android:configChanges="orientation|screenSize"
-            android:label="@string/note_search" />
 
         <receiver android:name=".AutoStart">
             <intent-filter>
