@@ -1145,14 +1145,6 @@ public class Ob1G5CollectionService extends G5BaseService {
             }
 
             checkAlwaysScanModels();
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
-                android_wear = JoH.areWeRunningOnAndroidWear();
-                if (android_wear) {
-                    UserError.Log.d(TAG, "We are running on Android Wear");
-                    wear_broadcast = Pref.getBooleanDefaultFalse("ob1_wear_broadcast");
-                }
-            }
         }
         if (d) RxBleClient.setLogLevel(RxBleLog.DEBUG);
         addErrorHandler(TAG);
@@ -1162,7 +1154,7 @@ public class Ob1G5CollectionService extends G5BaseService {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        xdrip.checkAppContext(getApplicationContext());
+//        xdrip.checkAppContext(getApplicationContext());
         final PowerManager.WakeLock wl = JoH.getWakeLock("g5-start-service", 310000);
         try {
             UserError.Log.d(TAG, "WAKE UP WAKE UP WAKE UP WAKE UP @ " + JoH.dateTimeText(tsl()));

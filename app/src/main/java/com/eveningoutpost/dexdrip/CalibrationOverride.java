@@ -12,7 +12,6 @@ import com.eveningoutpost.dexdrip.models.Calibration;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.Sensor;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
-import com.eveningoutpost.dexdrip.utilitymodels.CalibrationSendQueue;
 import com.eveningoutpost.dexdrip.utilitymodels.CollectionServiceStarter;
 import com.eveningoutpost.dexdrip.utilitymodels.UndoRedo;
 import com.eveningoutpost.dexdrip.utils.ActivityWithMenu;
@@ -60,7 +59,6 @@ public class CalibrationOverride extends ActivityWithMenu {
                                 last_calibration.sensor_confidence = 0;
                                 last_calibration.slope_confidence = 0;
                                 last_calibration.save();
-                                CalibrationSendQueue.addToQueue(last_calibration, getApplicationContext());
                                 // TODO we need to push the nixing of this last calibration
                             }
 

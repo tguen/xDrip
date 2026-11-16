@@ -10,9 +10,6 @@ import android.content.pm.PackageManager;
 import android.graphics.Paint;
 import android.os.Build;
 import android.os.Bundle;
-import androidx.preference.PreferenceManager;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import android.view.View;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
@@ -25,7 +22,6 @@ import android.widget.TextView;
 import com.eveningoutpost.dexdrip.models.AlertType;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
-import com.eveningoutpost.dexdrip.utilitymodels.AlertPlayer;
 import com.eveningoutpost.dexdrip.utils.ActivityWithMenu;
 
 import java.text.ParseException;
@@ -35,7 +31,12 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.preference.PreferenceManager;
+
 import static com.eveningoutpost.dexdrip.xdrip.gs;
+
 
 public class AlertList extends ActivityWithMenu {
     ListView listViewLow;
@@ -110,7 +111,6 @@ public class AlertList extends ActivityWithMenu {
                     // as well (or you can use the convenience method lv.setLongClickable(true);). This way you can have a list
                     // with only some items responding to longclick. (might be used for non removable alerts)
 
-                    xdrip.checkForcedEnglish(xdrip.getAppContext());
                     Intent myIntent = new Intent(AlertList.this, EditAlertActivity.class);
                     myIntent.putExtra("uuid", item.get("uuid")); //Optional parameters
                     AlertList.this.startActivityForResult(myIntent, EDIT_ALERT);
@@ -128,12 +128,6 @@ public class AlertList extends ActivityWithMenu {
             view.startAnimation(anim);
             return true;
         }
-    }
-
-    @Override
-    protected void onResume() {
-        xdrip.checkForcedEnglish(xdrip.getAppContext());
-        super.onResume();
     }
 
     @Override
@@ -166,7 +160,6 @@ public class AlertList extends ActivityWithMenu {
 
         createLowAlert.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                xdrip.checkForcedEnglish(xdrip.getAppContext());
                 Intent myIntent = new Intent(AlertList.this, EditAlertActivity.class);
                 myIntent.putExtra("above", "false");
                 AlertList.this.startActivityForResult(myIntent, ADD_ALERT);
@@ -176,7 +169,6 @@ public class AlertList extends ActivityWithMenu {
 
         createHighAlert.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                xdrip.checkForcedEnglish(xdrip.getAppContext());
                 Intent myIntent = new Intent(AlertList.this, EditAlertActivity.class);
                 myIntent.putExtra("above", "true");
                 AlertList.this.startActivityForResult(myIntent, ADD_ALERT);

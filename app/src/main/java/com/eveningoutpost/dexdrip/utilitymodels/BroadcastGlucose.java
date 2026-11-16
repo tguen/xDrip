@@ -1,12 +1,5 @@
 package com.eveningoutpost.dexdrip.utilitymodels;
 
-import static com.eveningoutpost.dexdrip.models.JoH.dateTimeText;
-import static com.eveningoutpost.dexdrip.models.JoH.msSince;
-import static com.eveningoutpost.dexdrip.services.Ob1G5CollectionService.getTransmitterID;
-import static com.eveningoutpost.dexdrip.utilitymodels.Constants.MINUTE_IN_MS;
-import static com.eveningoutpost.dexdrip.utilitymodels.Unitized.usingMgDl;
-import static com.eveningoutpost.dexdrip.utils.DexCollectionType.getBestCollectorHardwareName;
-
 import android.content.Intent;
 import android.os.Bundle;
 
@@ -20,9 +13,15 @@ import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.Noise;
 import com.eveningoutpost.dexdrip.models.Sensor;
 import com.eveningoutpost.dexdrip.models.UserError;
-import com.eveningoutpost.dexdrip.utils.DexCollectionType;
 
 import lombok.val;
+
+import static com.eveningoutpost.dexdrip.models.JoH.dateTimeText;
+import static com.eveningoutpost.dexdrip.models.JoH.msSince;
+import static com.eveningoutpost.dexdrip.services.Ob1G5CollectionService.getTransmitterID;
+import static com.eveningoutpost.dexdrip.utilitymodels.Constants.MINUTE_IN_MS;
+import static com.eveningoutpost.dexdrip.utilitymodels.Unitized.usingMgDl;
+import static com.eveningoutpost.dexdrip.utils.DexCollectionType.getBestCollectorHardwareName;
 
 // created by jamorham
 
@@ -119,9 +118,8 @@ public class BroadcastGlucose {
                             bundle.putString(Intents.EXTRA_BG_SLOPE_NAME, dg.delta_name);
                         }
 
-                        final boolean is_oop = DexCollectionType.isLibreOOPNonCalibratebleAlgorithm(null);
-                        if (dg.from_plugin || is_oop) {
-                            bundle.putString(Intents.XDRIP_CALIBRATION_PLUGIN, (is_oop ? "OOP " : "") + dg.plugin_name);
+                        if (dg.from_plugin) {
+                            bundle.putString(Intents.XDRIP_CALIBRATION_PLUGIN, dg.plugin_name);
                         }
 
 
@@ -154,7 +152,7 @@ public class BroadcastGlucose {
                     }
                 }
 
-                bundle.putInt(Intents.EXTRA_SENSOR_BATTERY, BridgeBattery.getBestBridgeBattery());
+                bundle.putInt(Intents.EXTRA_SENSOR_BATTERY, -1);
                 if (getBestCollectorHardwareName().equals("G7") || getBestCollectorHardwareName().equals("G6 Native")) { // If we are using G7 or One+, or G6 in native mode
                     usingG6OrG7 = true;
                 }

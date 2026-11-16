@@ -3,7 +3,6 @@ package com.eveningoutpost.dexdrip.utilitymodels;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.util.Log;
 
 import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.SnoozeActivity;
@@ -20,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 
 import androidx.preference.PreferenceManager;
-import lombok.val;
 
 import static com.eveningoutpost.dexdrip.utils.Preferences.MAX_GLUCOSE_INPUT;
 import static com.eveningoutpost.dexdrip.utils.Preferences.MIN_GLUCOSE_INPUT;
@@ -51,8 +49,6 @@ public class IdempotentMigrations {
         UserNotification.updateDB();
         JoH.clearCache();
         legacySettingsFix();
-        IncompatibleApps.notifyAboutIncompatibleApps();
-        CompatibleApps.notifyAboutCompatibleApps();
         FirstPageFragment.defineDefaults(); // Define the statistics page visibility defaults.
         prefSettingRangeVerification();
         inheritPrefSettingsAfterUpdate();
@@ -125,17 +121,6 @@ public class IdempotentMigrations {
         } else {
             // instead of an empty string: delete the setting to show (but later not read) default string
             prefs.edit().remove("cloud_storage_api_base").apply();
-        }
-    }
-
-    // This function moves us from calibrate_external_libre_2_algorithm which is a boolean to a
-    // multi value list option
-    public static void migrateOOP2CalibrationPreferences() {
-        val oldPref = "calibrate_external_libre_2_algorithm";
-        val newPref = "calibrate_external_libre_2_algorithm_type";
-        if (Pref.isPreferenceSet(oldPref) && !Pref.isPreferenceSet(newPref)) {
-            Log.e(TAG, oldPref + " found - updating to new style");
-            Pref.setString(newPref, Pref.getBooleanDefaultFalse(oldPref) ? "calibrate_raw" : "no_calibration");
         }
     }
 

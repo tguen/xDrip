@@ -102,8 +102,6 @@ import static com.eveningoutpost.dexdrip.utilitymodels.Constants.HOUR_IN_MS;
 import static com.eveningoutpost.dexdrip.utilitymodels.Constants.MINUTE_IN_MS;
 import static com.eveningoutpost.dexdrip.utilitymodels.Constants.SECOND_IN_MS;
 import static com.eveningoutpost.dexdrip.utils.DexCollectionType.DexcomG5;
-import static com.eveningoutpost.dexdrip.utils.DexCollectionType.GluPro;
-import static com.eveningoutpost.dexdrip.utils.DexCollectionType.LibreAlarm;
 import static com.eveningoutpost.dexdrip.xdrip.gs;
 
 
@@ -280,7 +278,8 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
             //Log.d(TAG, "Maybe ignoring battery optimization");
             final PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
             if (!pm.isIgnoringBatteryOptimizations(packageName) &&
-                    !Pref.getBooleanDefaultFalse("requested_ignore_battery_optimizations_new") && !xdrip.isRunningTest()) {
+                    !Pref.getBooleanDefaultFalse("requested_ignore_battery_optimizations_new")
+            ) {
                 Log.d(TAG, "Requesting ignore battery optimization");
 
                 if (((dialog == null) || (!dialog.isShowing()))
@@ -352,8 +351,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
                 final PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT);
                 JoH.showNotification(bundle.getString(SHOW_NOTIFICATION), bundle.getString("notification_body"), pendingIntent, notification_id, true, true, true);
                 UserError.Log.uel(TAG, bundle.getString("notification_body"));
-            } else if (bundle.getString("choice-intent") != null) {
-                CompatibleApps.showChoiceDialog(this, bundle.getParcelable("choice-intentx"));
             } else if (bundle.getString("numberIconTest") != null) {
 
                 JoH.show_ok_dialog(
@@ -977,21 +974,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
             }
         }
 
-        if (DexCollectionType.isLibreOOPNonCalibratebleAlgorithm(collector)) {
-            // Rest of this function deals with initial calibration. Since we currently don't have a way to calibrate,
-            // And even once we will have, there is probably no need to force a calibration at start of sensor use.
-            displayCurrentInfo();
-            // JamorHam, should I put here something like:
-            // ?? if (screen_forced_on)  dontKeepScreenOn();
-            return;
-        }
-
-        // we can't use the Dex related code below so we handle things here
-        if (DexCollectionType.getDexCollectionType() == GluPro) {
-            displayCurrentInfo();
-            return;
-        }
-
         // TODO this logic needed a rework even a year ago, now its a lot more confused with the additional complexity of native mode
         if (Ob1G5CollectionService.isG5ActiveButUnknownState() && Calibration.latestValid(2).size() < 2) {
             // TODO use format string
@@ -1135,47 +1117,8 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         DecimalFormat df = new DecimalFormat("#");
         df.setMaximumFractionDigits(0);
 
-        final boolean isDexbridge = CollectionServiceStarter.isDexBridgeOrWifiandDexBridge();
-        if (DexCollectionType.hasBattery()) {
-            final int bridgeBattery = Pref.getInt("bridge_battery", 0);
-
-            if (bridgeBattery < 1) {
-                dexbridgeBattery.setVisibility(View.INVISIBLE);
-            } else {
-                if (isDexbridge) {
-                    dexbridgeBattery.setText(getString(R.string.xbridge_battery) + ": " + bridgeBattery + "%");
-                } else {
-                    dexbridgeBattery.setText(getString(R.string.bridge_battery) + ": " + bridgeBattery + ((bridgeBattery < 200) ? "%" : "mV"));
-                }
-            }
-            if (bridgeBattery < 50) dexbridgeBattery.setTextColor(Color.YELLOW);
-            if (bridgeBattery < 25) dexbridgeBattery.setTextColor(Color.RED);
-            else dexbridgeBattery.setTextColor(Color.GREEN);
-            dexbridgeBattery.setVisibility(View.VISIBLE);
-
-        } else {
             dexbridgeBattery.setVisibility(View.INVISIBLE);
-        }
-
-        if (DexCollectionType.hasWifi()) {
-            final int uploaderBatteryLevel = Pref.getInt("parakeet_battery", 0);
-            if (uploaderBatteryLevel > 0) {
-                if (uploaderBatteryLevel < 50) {
-                    uploaderBattery.setText(getString(R.string.uploader_battery) + ": " + uploaderBatteryLevel + "%");
-
-                    if (uploaderBatteryLevel < 40) {
-                        uploaderBattery.setTextColor(Color.RED);
-                    } else {
-                        uploaderBattery.setTextColor(Color.YELLOW);
-                    }
-                    uploaderBattery.setVisibility(View.VISIBLE);
-                } else {
-                    uploaderBattery.setVisibility(View.INVISIBLE);
-                }
-            }
-        } else {
             uploaderBattery.setVisibility(View.INVISIBLE);
-        }
 
         if (!Pref.getBoolean("display_bridge_battery", true)) {
             dexbridgeBattery.setVisibility(View.INVISIBLE);
@@ -1252,9 +1195,7 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
 
     // TODO consider moving this out of Home
     public static long stale_data_millis() {
-        if (DexCollectionType.getDexCollectionType() == LibreAlarm)
-            return (60000 * 13);
-        return (60000 * 11);
+        return 11*MINUTE_IN_MS;
     }
 
     private boolean displayCurrentInfoFromReading(BgReading lastBgReading, boolean predictive) {

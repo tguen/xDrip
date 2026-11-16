@@ -131,14 +131,7 @@ public class EditAlertActivity extends ActivityWithMenu {
     }
 
     @Override
-    protected void onResume() {
-        xdrip.checkForcedEnglish(xdrip.getAppContext());
-        super.onResume();
-    }
-
-    @Override
     protected void onCreate(Bundle savedInstanceState) {
-        xdrip.checkForcedEnglish(xdrip.getAppContext());
         super.onCreate(savedInstanceState);
         mContext = this;
         setContentView(R.layout.activity_edit_alert);

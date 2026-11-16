@@ -326,13 +326,6 @@
                 <action android:name="com.eveningoutpost.dexdrip.Snooze" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".utilitymodels.CompatibleApps">
-            <intent-filter android:priority="100">
-                <action android:name="android.intent.action.PACKAGE_ADDED" />
-
-                <data android:scheme="package" />
-            </intent-filter>
-        </receiver>
         <receiver android:name=".utils.framework.WakeLockTrampoline" />
 
         <activity

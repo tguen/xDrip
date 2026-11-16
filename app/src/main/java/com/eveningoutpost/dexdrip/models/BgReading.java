@@ -29,7 +29,6 @@ import com.eveningoutpost.dexdrip.utilitymodels.Inevitable;
 import com.eveningoutpost.dexdrip.utilitymodels.Notifications;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
-import com.eveningoutpost.dexdrip.utils.SqliteRejigger;
 import com.eveningoutpost.dexdrip.xdrip;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -201,15 +200,6 @@ public class BgReading extends Model {
             } catch (Exception e) {
             }
         }
-
-        // needs different handling on wear
-        if (JoH.areWeRunningOnAndroidWear()) {
-            BgSendQueue.emptyQueue();
-            SqliteRejigger.rejigSchema("BgReadings", "uuid TEXT UNIQUE ON CONFLICT FAIL", "uuid TEXT UNIQUE ON CONFLICT REPLACE");
-            SqliteRejigger.rejigSchema("BgReadings", "uuid TEXT UNIQUE ON CONFLICT IGNORE", "uuid TEXT UNIQUE ON CONFLICT REPLACE");
-            SqliteRejigger.rejigSchema("BgSendQueue", "BgReadings_temp", "BgReadings");
-        }
-
     }
 
     public double getDg_mgdl(){
@@ -512,7 +502,7 @@ public class BgReading extends Model {
 
             bgReading.save();
             bgReading.perform_calculations();
-            BgSendQueue.sendToPhone(context);
+//            BgSendQueue.sendToPhone(context);
         } else {
             Log.d(TAG, "Calibrations, so doing everything: " + calibration.uuid);
             bgReading = createFromRawNoSave(sensor, calibration, raw_data, filtered_data, timestamp);
@@ -1620,7 +1610,7 @@ public class BgReading extends Model {
     public void calculateAgeAdjustedRawValue(){
         boolean is_g6 = Ob1G5CollectionService.usingG6();
         final double adjust_for = (is_g6 ? AGE_ADJUSTMENT_TIME_G6 : AGE_ADJUSTMENT_TIME) - time_since_sensor_started;
-        if ((adjust_for > 0) && (!DexCollectionType.hasLibre())) {
+        if (adjust_for > 0) {
             age_adjusted_raw_value = (((is_g6 ? AGE_ADJUSTMENT_FACTOR_G6 : AGE_ADJUSTMENT_FACTOR) * (adjust_for / (is_g6 ? AGE_ADJUSTMENT_TIME_G6 : AGE_ADJUSTMENT_TIME))) * raw_data) + raw_data;
             Log.i(TAG, "calculateAgeAdjustedRawValue: RAW VALUE ADJUSTMENT FROM:" + raw_data + " TO: " + age_adjusted_raw_value);
         } else {

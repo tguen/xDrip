@@ -4,16 +4,11 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.util.SparseBooleanArray;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.MotionEvent;
-import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.Animation;
-import android.view.animation.AnimationUtils;
 import android.widget.CompoundButton;
 import android.widget.TextView;
 
@@ -23,7 +18,6 @@ import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.ui.helpers.BitmapUtil;
 import com.eveningoutpost.dexdrip.utilitymodels.Inevitable;
 import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;
-import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utils.ExtensionMethods;
 
 import java.util.ArrayList;
@@ -38,8 +32,6 @@ import androidx.databinding.ObservableList;
 import androidx.databinding.ViewDataBinding;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.ExtensionMethod;
 import me.tatarka.bindingcollectionadapter2.BindingRecyclerViewAdapter;
 import me.tatarka.bindingcollectionadapter2.ItemBinding;
@@ -72,17 +64,9 @@ public class EventLogActivity extends BaseAppCompatActivity {
         severitiesList.add(6);
     }
 
-    private ScaleGestureDetector scaleGestureDetector;
-    private Animation pulseAnimation;
     private final ViewModel model = new ViewModel();
     private RecyclerView recyclerView;
 
-    /*
-    @Override
-     public String getMenuName() {
-         return getString(R.string.event_logs);
-     }
-     */
     private MenuItem searchItem;
     private SearchView searchView;
     private volatile boolean runRefresh = false;
@@ -92,7 +76,6 @@ public class EventLogActivity extends BaseAppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        pulseAnimation = AnimationUtils.loadAnimation(this, R.anim.pulse);
         super.onCreate(savedInstanceState);
 
         final ActivityEventLogBinding binding = ActivityEventLogBinding.inflate(getLayoutInflater());
@@ -100,18 +83,8 @@ public class EventLogActivity extends BaseAppCompatActivity {
         setContentView(binding.getRoot());
 
         JoH.fixActionBar(this);
-
-        scaleGestureDetector = new ScaleGestureDetector(this, new SimpleOnScaleGestureListener(model));
-
         refreshData();
-
         getOlderData();
-
-    }
-
-    // check if should stream wear logs
-    private boolean shouldStreamWearLogs() {
-        return Pref.getBooleanDefaultFalse("wear_sync") && Pref.getBooleanDefaultFalse("sync_wear_logs");
     }
 
     // load in bulk of remaining data
@@ -161,8 +134,6 @@ public class EventLogActivity extends BaseAppCompatActivity {
         new Thread(() -> {
             int c;
             int turbo = 0;
-
-            final boolean streamWearLogs = shouldStreamWearLogs();
 
             while (runRefresh) {
                 if (D) UserError.Log.d(TAG, "refreshing data " + highest_id);
@@ -297,8 +268,7 @@ public class EventLogActivity extends BaseAppCompatActivity {
     }
 
     // View model container - accessible binding methods must be declared public
-    public class ViewModel implements View.OnTouchListener {
-
+    public class ViewModel {
         public final ObservableList<UserError> initial_items = new ObservableArrayList<>();
         public final ObservableList<UserError> older_items = new ObservableArrayList<>();
         public final ObservableList<UserError> streamed_items = new ObservableArrayList<>();
@@ -312,8 +282,6 @@ public class EventLogActivity extends BaseAppCompatActivity {
         public final ObservableBoolean showScrollToTop = new ObservableBoolean(false);
         public final ObservableBoolean showLoading = new ObservableBoolean(false);
         private final SparseBooleanArray severities = new SparseBooleanArray();
-        @Getter
-        public View last_clicked_view = null;
         private String last_click_filter = "";
         private String currentFilter = null;
 
@@ -486,8 +454,6 @@ public class EventLogActivity extends BaseAppCompatActivity {
 
         // store reference to clicked view and pulse it to give feedback to user
         public void lastClicked(View v) {
-            last_clicked_view = v;
-            v.startAnimation(pulseAnimation);
         }
 
 
@@ -496,12 +462,6 @@ public class EventLogActivity extends BaseAppCompatActivity {
             if (v instanceof RecyclerView) {
                 recyclerView = (RecyclerView) v;
             }
-            addScaleDetector(v);
-        }
-
-        // add listener for scale detection (on recycler view)
-        public void addScaleDetector(View v) {
-            v.setOnTouchListener(this);
         }
 
         // adjust filter to title name/invert when long clicked
@@ -575,32 +535,6 @@ public class EventLogActivity extends BaseAppCompatActivity {
             severities.put(i, value);
             refresh();
             PersistentStore.setBoolean(PREF_SEVERITY_SELECTION + i, value);
-        }
-
-
-        @Override
-        public boolean onTouch(View v, MotionEvent event) {
-            // pass up
-            scaleGestureDetector.onTouchEvent(event);
-            return false;
-        }
-
-    }
-
-    // scale gesture listener to handler element pinch zoom
-    @RequiredArgsConstructor
-    public class SimpleOnScaleGestureListener extends
-            ScaleGestureDetector.SimpleOnScaleGestureListener {
-
-        private final ViewModel viewModel;
-
-        @Override
-        public boolean onScale(ScaleGestureDetector detector) {
-            float factor = detector.getScaleFactor();
-            if (viewModel.last_clicked_view != null) {
-                ((TextView) viewModel.last_clicked_view).setTextSize(TypedValue.COMPLEX_UNIT_PX, ((TextView) viewModel.last_clicked_view).getTextSize() * factor);
-            }
-            return true;
         }
     }
 

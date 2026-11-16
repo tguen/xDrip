@@ -1192,11 +1192,6 @@ public class JoH {
     }
 
 
-    public static boolean areWeRunningOnAndroidWear() {
-        return false;
-    }
-
-
     public static byte[] convertPinToBytes(String pin) {
         if (pin == null) {
             return null;

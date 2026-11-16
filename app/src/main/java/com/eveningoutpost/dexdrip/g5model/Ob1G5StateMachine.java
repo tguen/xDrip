@@ -1917,15 +1917,6 @@ public class Ob1G5StateMachine {
         }
     }
 
-    private static void updateStreamedTillTimeForBackfill() {
-        // interact with ListenerService
-        if (JoH.areWeRunningOnAndroidWear()) {
-            final String pref_last_send_previous = "last_send_previous";
-            final long last_send_previous = PersistentStore.getLong(pref_last_send_previous);
-            PersistentStore.setLong(pref_last_send_previous, Math.min(last_send_previous, tsl() - maxBackfillPeriod_MS()));
-        }
-    }
-
     private static void processBacksies(List<BackFillStream.Backsie> backsies) {
         boolean changed = false;
         for (BackFillStream.Backsie backsie : backsies) {
@@ -1945,7 +1936,6 @@ public class Ob1G5StateMachine {
             }
         }
         if (changed) {
-            updateStreamedTillTimeForBackfill();
             Home.staticRefreshBGChartsOnIdle();
         }
     }

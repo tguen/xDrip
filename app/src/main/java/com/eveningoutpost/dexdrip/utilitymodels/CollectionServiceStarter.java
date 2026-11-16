@@ -2,7 +2,6 @@ package com.eveningoutpost.dexdrip.utilitymodels;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.PowerManager;
 
 import com.eveningoutpost.dexdrip.models.JoH;
@@ -10,8 +9,6 @@ import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.services.Ob1G5CollectionService;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
 import com.eveningoutpost.dexdrip.xdrip;
-
-import androidx.preference.PreferenceManager;
 
 
 /**
@@ -97,37 +94,14 @@ public class CollectionServiceStarter {
         }
     }
 
-    // TODO refactor with dexcollection type
-    public static boolean isLibre2App(Context context) {
-        return Pref.getString("dex_collection_method", "").equals("LibreReceiver");
-    }
-
-    public static boolean isWifiandBTWixel(Context context) {
-        return Pref.getString("dex_collection_method", "BluetoothWixel").equals("WifiBlueToothWixel");
-    }
-
-    public static boolean isWifiandBTLibre(Context context) {
-        return Pref.getString("dex_collection_method", "BluetoothWixel").equals("LimiTTerWifi");
-    }
-
     // are we in the specifc mode supporting wifi and dexbridge at the same time
     private static boolean isWifiandDexBridge() {
-        return DexCollectionType.getDexCollectionType() == DexCollectionType.WifiDexBridgeWixel;
+        return false;
     }
 
     // are we in any mode which supports dexbridge
     public static boolean isDexBridgeOrWifiandDexBridge() {
         return isWifiandDexBridge() || isDexbridgeWixel(xdrip.getAppContext());
-    }
-
-    public static boolean isBTWixelOrLimiTTer(Context context) {
-        String collection_method = Pref.getString("dex_collection_method", "BluetoothWixel");
-        return isBTWixelOrLimiTTer(collection_method);
-    }
-
-    private static boolean isBTWixelOrLimiTTer(String collection_method) {
-        return collection_method.equals("BluetoothWixel")
-                || collection_method.equals("LimiTTer");
     }
 
     private static boolean isDexbridgeWixel(Context context) {
@@ -150,28 +124,6 @@ public class CollectionServiceStarter {
         return collection_method.equals("DexcomG5");
     }
 
-    public static boolean isWifiWixel(Context context) {
-        return Pref.getString("dex_collection_method", "BluetoothWixel").equals("WifiWixel");
-    }
-
-    public static boolean isWifiLibre(Context context) {
-        return Pref.getString("dex_collection_method", "BluetoothWixel").equals("LibreWifi");
-    }
-
-    /*
-     * LimiTTer emulates a BT-Wixel and works with the BT-Wixel service.
-     * It would work without any changes but in some cases knowing that the data does not
-     * come from a Dexcom sensor but from a Libre sensor might enhance the performance.
-     * */
-
-    public static boolean isLimitter() {
-        return Pref.getStringDefaultBlank("dex_collection_method").equals("LimiTTer");
-    }
-
-    public static boolean isWifiandBTLibre() {
-        return Pref.getStringDefaultBlank("dex_collection_method").equals("LimiTTerWifi");
-    }
-
 
     private void stopAll() {
         Log.d(TAG, "stop all");
@@ -181,17 +133,12 @@ public class CollectionServiceStarter {
     private void start(Context context, String collection_method) {
         Log.d(TAG, "start called: " + collection_method);
         this.mContext = context;
-        xdrip.checkAppContext(context);
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this.mContext);
+//        xdrip.checkAppContext(context);
 
-        if (isBTG5(collection_method)) {
+        DexCollectionType t = DexCollectionType.valueOf(collection_method);
+        if (DexCollectionType.isDexcom(t)) {
             Log.d(TAG, "Starting G5 collector");
                 startBtG5Service();
-        } else {
-            if (DexCollectionType.hasBluetooth() || DexCollectionType.isNewerCollector()) {
-                Log.d(TAG, "Starting service based on collector lookup");
-                startServiceCompat(new Intent(context, DexCollectionType.getCollectorServiceClass()));
-            }
         }
         Log.d(TAG, collection_method);
     }
@@ -242,17 +189,6 @@ public class CollectionServiceStarter {
         } catch (Exception e) {
             // If foreground fails (e.g. app is already in foreground), fall back to standard start
             mContext.startService(intent);
-        }
-    }
-
-    // Starts a service which does not run itself in the foreground.
-    @SuppressWarnings("ConstantConditions")
-    private void startPlainServiceCompat(final Intent intent) {
-        try {
-            Log.d(TAG, String.format("Starting service: %s", intent.getComponent().getClassName()));
-            mContext.startService(intent);
-        } catch (Exception e) {
-            Log.e(TAG, "Could not start service: " + e);
         }
     }
 

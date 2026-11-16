@@ -132,10 +132,6 @@ public class StartNewSensor extends ActivityWithMenu {
             builder.setNegativeButton(gs(R.string.not_today), new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface dialog, int which) {
                     dialog.dismiss();
-                    if (DexCollectionType.hasLibre()) {
-                        ucalendar.add(Calendar.DAY_OF_MONTH, -1);
-                        startSensorOrAskForG6Code();
-                    } else {
                         final DatePickerFragment datePickerFragment = new DatePickerFragment();
                         datePickerFragment.setAllowFuture(false);
                         if (!Home.get_engineering_mode()) {
@@ -156,7 +152,6 @@ public class StartNewSensor extends ActivityWithMenu {
                         });
 
                         datePickerFragment.show(activity.getFragmentManager(), "DatePicker");
-                    }
                 }
             });
             builder.create().show();

@@ -21,13 +21,10 @@ import com.eveningoutpost.dexdrip.importedlibraries.dexcom.records.CalSubrecord;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.services.Ob1G5CollectionService;
 import com.eveningoutpost.dexdrip.utilitymodels.BgSendQueue;
-import com.eveningoutpost.dexdrip.utilitymodels.CalibrationSendQueue;
-import com.eveningoutpost.dexdrip.utilitymodels.CollectionServiceStarter;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
 import com.eveningoutpost.dexdrip.utilitymodels.Notifications;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
-import com.eveningoutpost.dexdrip.xdrip;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.Expose;
@@ -77,90 +74,6 @@ class DexOldSchoolParameters extends SlopeParameters {
         DEFAULT_HIGH_SLOPE_LOW = 1.2;
     }
 
-}
-
-class DexParametersAdrian extends SlopeParameters {
-
-    /*
-    * Other default vlaues and thresholds that can be only activated in settings, when in engineering mode.
-    * promoted to be the regular defaults 20th March 2017
-    * */
-
-    DexParametersAdrian() {
-        LOW_SLOPE_1 = 0.75;
-        LOW_SLOPE_2 = 0.70;
-        HIGH_SLOPE_1 = 1.3;
-        HIGH_SLOPE_2 = 1.4;
-        DEFAULT_LOW_SLOPE_LOW = 0.75;
-        DEFAULT_LOW_SLOPE_HIGH = 0.70;
-        DEFAULT_SLOPE = 1;
-        DEFAULT_HIGH_SLOPE_HIGH = 1.3;
-        DEFAULT_HIGH_SLOPE_LOW = 1.2;
-    }
-
-}
-
-class LiParameters extends SlopeParameters {
-    LiParameters() {
-        LOW_SLOPE_1 = 1;
-        LOW_SLOPE_2 = 1;
-        HIGH_SLOPE_1 = 1;
-        HIGH_SLOPE_2 = 1;
-        DEFAULT_LOW_SLOPE_LOW = 1;
-        DEFAULT_LOW_SLOPE_HIGH = 1;
-        DEFAULT_SLOPE = 1;
-        DEFAULT_HIGH_SLOPE_HIGH = 1;
-        DEFAULT_HIGH_SLOPE_LOW = 1;
-    }
-}
-
-/* Alternate Li Parameters which don't use a fixed slope */
-class LiParametersNonFixed extends SlopeParameters {
-    LiParametersNonFixed() {
-        LOW_SLOPE_1 = 0.55;
-        LOW_SLOPE_2 = 0.50;
-        HIGH_SLOPE_1 = 1.5;
-        HIGH_SLOPE_2 = 1.6;
-        DEFAULT_LOW_SLOPE_LOW = 0.55;
-        DEFAULT_LOW_SLOPE_HIGH = 0.50;
-        DEFAULT_SLOPE = 1;
-        DEFAULT_HIGH_SLOPE_HIGH = 1.5;
-        DEFAULT_HIGH_SLOPE_LOW = 1.4;
-    }
-
-}
-
-class Li2AppParameters extends SlopeParameters {
-    Li2AppParameters() {
-        LOW_SLOPE_1 = 1;
-        LOW_SLOPE_2 = 1;
-        HIGH_SLOPE_1 = 1;
-        HIGH_SLOPE_2 = 1;
-        DEFAULT_LOW_SLOPE_LOW = 1;
-        DEFAULT_LOW_SLOPE_HIGH = 1;
-        DEFAULT_SLOPE = 1;
-        DEFAULT_HIGH_SLOPE_HIGH = 1;
-        DEFAULT_HIGH_SLOPE_LOW = 1;
-    }
-
-    @Override
-    public double restrictIntercept(double intercept) {
-        return Math.min(Math.max(intercept, -40), 20);
-    }
-}
-
-class TestParameters extends SlopeParameters {
-    TestParameters() {
-        LOW_SLOPE_1 = 0.85; //0.95
-        LOW_SLOPE_2 = 0.80; //0.85
-        HIGH_SLOPE_1 = 1.3;
-        HIGH_SLOPE_2 = 1.4;
-        DEFAULT_LOW_SLOPE_LOW = 0.9; //1.08
-        DEFAULT_LOW_SLOPE_HIGH = 0.95; //1.15
-        DEFAULT_SLOPE = 1;
-        DEFAULT_HIGH_SLOPE_HIGH = 1.3;
-        DEFAULT_HIGH_SLOPE_LOW = 1.2;
-    }
 }
 
 /**
@@ -403,7 +316,6 @@ public class Calibration extends Model {
             JoH.clearCache();
             calculate_w_l_s();
             newFingerStickData();
-            CalibrationSendQueue.addToQueue(calibration, context);
         }
         JoH.clearCache();
         if (!Ob1G5CollectionService.usingNativeMode()) {
@@ -473,7 +385,6 @@ public class Calibration extends Model {
                     calibration.second_intercept = secondCalRecord.getIntercept();
 
                     calibration.save();
-                    CalibrationSendQueue.addToQueue(calibration, context);
                     Calibration.requestCalibrationIfRangeTooNarrow();
                     newFingerStickData();
                 }
@@ -626,11 +537,10 @@ public class Calibration extends Model {
                         bgReading.save();
                     }
 
-                    if ((!DexCollectionType.isAlwaysNativeCal()) && (!note_only)) {
+                    if (!note_only) {
                         BgSendQueue.handleNewBgReading(bgReading, "update", context);
                         // TODO probably should add a more fine grained prefs option in future
                         calculate_w_l_s(prefs.getBoolean("infrequent_calibration", false));
-                        CalibrationSendQueue.addToQueue(calibration, context);
                         BgReading.pushBgReadingSyncToWatch(bgReading, false);
                         if (!Ob1G5CollectionService.usingNativeMode()) {
                             adjustRecentBgReadings(adjustPast ? 30 : 2);
@@ -649,9 +559,7 @@ public class Calibration extends Model {
                 }
             } else {
                 // we couldn't get a reading close enough to the calibration timestamp
-                if (!DexCollectionType.isAlwaysNativeCal()) {
                     JoH.static_toast(context, "No close enough reading for Calib (15 min)", Toast.LENGTH_LONG);
-                }
             }
         } else {
             Log.d("CALIBRATION", "No sensor, cant save!");
@@ -809,19 +717,6 @@ public class Calibration extends Model {
     @NonNull
     private static SlopeParameters getSlopeParameters() {
 
-        if (CollectionServiceStarter.isLibre2App((Context)null)) {
-            return new Li2AppParameters();
-        }
-
-        if (CollectionServiceStarter.isLimitter()) {
-            if (Pref.getBooleanDefaultFalse("use_non_fixed_li_parameters")) {
-                return new LiParametersNonFixed();
-            } else {
-                return new LiParameters();
-            }
-        }
-        // open question about parameters used with LibreAlarm
-
         if (Pref.getBooleanDefaultFalse("engineering_mode") && Pref.getBooleanDefaultFalse("old_school_calibration_mode")) {
             JoH.static_toast_long("Using old pre-2017 calibration mode!");
             return new DexOldSchoolParameters();
@@ -964,7 +859,6 @@ public class Calibration extends Model {
         estimate_raw_at_time_of_calibration = rawValue;
         save();
         calculate_w_l_s();
-        CalibrationSendQueue.addToQueue(this, context);
     }
 
     public static void requestCalibrationIfRangeTooNarrow() {
@@ -1002,7 +896,6 @@ public class Calibration extends Model {
         Calibration calibration = Calibration.last();
         if (calibration != null) {
             calibration.invalidate();
-            CalibrationSendQueue.addToQueue(calibration, xdrip.getAppContext());
             newFingerStickData();
         }
     }
@@ -1013,7 +906,6 @@ public class Calibration extends Model {
             CalibrationRequest.clearAll();
             Log.d(TAG, "Trying to clear last calibration: " + uuid);
             calibration.invalidate();
-            CalibrationSendQueue.addToQueue(calibration, xdrip.getAppContext());
             newFingerStickData();
         } else {
             Log.d(TAG,"Could not find calibration to clear: "+uuid);
@@ -1051,7 +943,6 @@ public class Calibration extends Model {
         Calibration calibration = byuuid(uuid);
         if (calibration != null) {
             calibration.invalidate();
-            CalibrationSendQueue.addToQueue(calibration, xdrip.getAppContext());
             newFingerStickData();
         }
     }

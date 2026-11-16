@@ -12,9 +12,6 @@ import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.Treatments;
 import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
-import com.eveningoutpost.dexdrip.utilitymodels.BgSendQueue;
-import com.eveningoutpost.dexdrip.utilitymodels.CalibrationSendQueue;
-import com.eveningoutpost.dexdrip.utilitymodels.IncompatibleApps;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utilitymodels.SettingsValidation;
 import com.eveningoutpost.dexdrip.utils.DatabaseUtil;
@@ -70,17 +67,6 @@ public class DailyIntentService extends IntentService {
                 } catch (Exception e) {
                     Log.e(TAG, "DailyIntentService exception on UserError ", e);
                 }
-                try {
-                    BgSendQueue.cleanQueue(); // no longer used
-
-                } catch (Exception e) {
-                    Log.d(TAG, "DailyIntentService exception on BgSendQueue " + e);
-                }
-                try {
-                    CalibrationSendQueue.cleanQueue();
-                } catch (Exception e) {
-                    Log.d(TAG, "DailyIntentService exception on CalibrationSendQueue " + e);
-                }
 
                 try {
                     final int bg_retention_days = Pref.getStringToInt("retention_days_bg_reading", 180);
@@ -94,12 +80,6 @@ public class DailyIntentService extends IntentService {
                     }
                 } catch (Exception e) {
                     Log.e(TAG, "DailyIntentService exception on BgReadings cleanup ", e);
-                }
-
-                try {
-                    IncompatibleApps.notifyAboutIncompatibleApps();
-                } catch (Exception e) {
-                    //
                 }
 
                 try {

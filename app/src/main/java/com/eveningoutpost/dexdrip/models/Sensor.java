@@ -10,7 +10,6 @@ import com.activeandroid.query.Select;
 import com.eveningoutpost.dexdrip.Home;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
-import com.eveningoutpost.dexdrip.utilitymodels.SensorSendQueue;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.Expose;
@@ -77,7 +76,6 @@ public class Sensor extends Model {
         }
         sensor.uuid = uuid;
         sensor.save();
-        SensorSendQueue.addToQueue(sensor);
         Log.d("SENSOR MODEL:", sensor.toString());
         return sensor;
     }
@@ -119,7 +117,6 @@ public class Sensor extends Model {
         if (currentSensor() != null) {
             UserError.Log.wtf(TAG, "Failed to update sensor stop in database");
         }
-        SensorSendQueue.addToQueue(sensor);
         JoH.clearCache();
 
     }
@@ -188,7 +185,6 @@ public class Sensor extends Model {
         if (currentSensor != null) {
             UserError.Log.wtf(TAG, "Failed to update sensor restart in database");
         }
-        SensorSendQueue.addToQueue(currentSensor);
         JoH.clearCache();
 
         return currentSensor;
@@ -239,7 +235,6 @@ public class Sensor extends Model {
             return;
         }
         sensor.save();
-        SensorSendQueue.addToQueue(sensor);
     }
 
     public static void updateSensorLocation(String sensor_location) {
@@ -277,7 +272,6 @@ public class Sensor extends Model {
 
     public static void deleteAll() {
         // will fail if bg readings not deleted first
-            SensorSendQueue.deleteAll();
             new Delete()
                     .from(Sensor.class)
                     .execute();
