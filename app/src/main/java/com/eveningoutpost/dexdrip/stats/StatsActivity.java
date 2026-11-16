@@ -1,12 +1,7 @@
 package com.eveningoutpost.dexdrip.stats;
 
-import android.Manifest;
-import android.app.Activity;
-import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -21,18 +16,12 @@ import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utils.ActivityWithMenu;
 
-import java.io.File;
-
-import androidx.annotation.NonNull;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentStatePagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
 import static com.eveningoutpost.dexdrip.R.id.pager;
-import static com.eveningoutpost.dexdrip.models.JoH.goFullScreen;
 
 
 public class StatsActivity extends ActivityWithMenu {
@@ -63,7 +52,6 @@ public class StatsActivity extends ActivityWithMenu {
     MenuItem menuItem9;
     private View decorView;
     private String stateString;
-    private final static int MY_PERMISSIONS_REQUEST_STORAGE_SCREENSHOT = 106;
     private static final String SHOW_STATISTICS_FULL_SCREEN = "show_statistics_full_screen";
     public static final String SHOW_STATISTICS_PRINT_COLOR = "show_statistics_print_color";
     public static final String SHOW_STATISTICS_Absolutes = "show_statistics_absolutes";
@@ -238,31 +226,19 @@ public class StatsActivity extends ActivityWithMenu {
     }
 
     private void evaluateColors(boolean recreate) {
-        if (Pref.getBooleanDefaultFalse(SHOW_STATISTICS_PRINT_COLOR)) {
-            setTheme(R.style.StatisticsWhiteTheme);
-        } else {
             setTheme(R.style.AppTheme);
-        }
         if (recreate) recreate();
     }
 
     private void fullScreenHandler(boolean recreate)
     {
-        goFullScreen(Pref.getBooleanDefaultFalse(SHOW_STATISTICS_FULL_SCREEN), decorView);
-        if ((recreate) && (!Pref.getBooleanDefaultFalse(SHOW_STATISTICS_FULL_SCREEN))) recreate();
     }
 
     public void toggleStatisticsFullScreenMode(MenuItem m)
     {
-        Pref.toggleBoolean(SHOW_STATISTICS_FULL_SCREEN);
-        updateMenuChecked();
-        fullScreenHandler(true);
     }
     public void toggleStatisticsPrintingMode(MenuItem m)
     {
-        Pref.toggleBoolean(SHOW_STATISTICS_PRINT_COLOR);
-        evaluateColors(true);
-        updateMenuChecked();
     }
 
     public void toggleStatisticsShowAbsolutes(MenuItem m) // Toggle visibility of absolute numbers
@@ -320,61 +296,11 @@ public class StatsActivity extends ActivityWithMenu {
     }
     public void  statisticsShare(View v)
     {
-      statisticsShare((MenuItem)null);
     }
 
     public void statisticsShare(MenuItem m)
     {
-        try {
-        if (checkPermissions()) {
-            final Activity context = this;
-            JoH.runOnUiThreadDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    View rootView = getWindow().getDecorView().findViewWithTag(mViewPager.getCurrentItem()); // search by tag :(
-                    String file_name = "xDrip-Screenshot-" + JoH.dateTimeText(JoH.tsl()).replace(" ", "-").replace(":", "-").replace(".", "-") + ".png";
-                    final String dirPath = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES).getAbsolutePath() + "/Screenshots";
-                    JoH.bitmapToFile(JoH.screenShot(rootView,"xDrip Statistics for "+stateString+"   @ "+JoH.dateText(JoH.tsl())), dirPath, file_name);
-                    JoH.shareImage(context, new File(dirPath + "/" + file_name));
-                }
-            }, 250);
-
-        }
-        } catch (Exception e)
-        {
-            Log.e(TAG,"Got exception sharing statistics: "+e);
-            JoH.static_toast_long("Got an error: "+e);
-        }
     }
-
-    private boolean checkPermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (ContextCompat.checkSelfPermission(getApplicationContext(),
-                    Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    != PackageManager.PERMISSION_GRANTED) {
-
-                ActivityCompat.requestPermissions(this,
-                        new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE},
-                        MY_PERMISSIONS_REQUEST_STORAGE_SCREENSHOT);
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == MY_PERMISSIONS_REQUEST_STORAGE_SCREENSHOT) {
-            if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                statisticsShare((MenuItem)null);
-            } else {
-                JoH.static_toast_long(this, "Cannot save screenshot without permission");
-            }
-        }
-    }
-
 
 
     private void registerButtonListeners() {

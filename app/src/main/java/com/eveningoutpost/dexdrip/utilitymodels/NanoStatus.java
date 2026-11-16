@@ -14,9 +14,6 @@ package com.eveningoutpost.dexdrip.utilitymodels;
 import android.text.SpannableString;
 import android.util.Log;
 
-import com.eveningoutpost.dexdrip.BuildConfig;
-import com.eveningoutpost.dexdrip.Home;
-import com.eveningoutpost.dexdrip.adapters.SpannableSerializer;
 import com.eveningoutpost.dexdrip.g5model.SensorDays;
 import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
@@ -28,14 +25,10 @@ import androidx.databinding.ObservableField;
 import lombok.Setter;
 import lombok.val;
 
-import static com.eveningoutpost.dexdrip.models.JoH.emptyString;
-
 
 public class NanoStatus {
 
     private static final String TAG = "NanoStatus";
-    private static final String LAST_COLLECTOR_STATUS_STORE = "LAST_COLLECTOR_STATUS_STORE";
-    private static final String REMOTE_COLLECTOR_STATUS_STORE = "REMOTE_COLLECTOR_STATUS_STORE";
     private static final HashMap<Class<?>, Method> cache = new HashMap<>();
     private static final boolean D = false;
 
@@ -53,6 +46,7 @@ public class NanoStatus {
     public String debugString = null;
 
     private static String lastException = "";
+
 
     public NanoStatus(final String parameter, final int freqMs) {
         this.parameter = parameter;
@@ -126,8 +120,6 @@ public class NanoStatus {
         switch (module) {
             case "collector":
                 return collectorNano(DexCollectionType.getCollectorServiceClass());
-            case "mtp-configure":
-                return collectorNano(getClassByName(".utilitymodels.MtpConfigure"));
             case "sensor-expiry":
             case "s-expiry":
                 return getLocalOrRemoteSensorExpiry();
@@ -137,9 +129,6 @@ public class NanoStatus {
     }
 
     private static SpannableString getLocalOrRemoteSensorExpiry() {
-        if (Home.get_follower()) {
-            return getRemote("s-expiry");
-        }
         return SensorDays.get().getSpannable();
     }
 
@@ -157,7 +146,6 @@ public class NanoStatus {
                     cache.put(service, method);
                     return (SpannableString) method.invoke(null);
                 }
-
             } catch (Exception e) {
               val exceptionString = e + " " + service.getSimpleName();
                 if (!exceptionString.equals(lastException)) {
@@ -167,54 +155,6 @@ public class NanoStatus {
             }
         }
         return null;
-    }
-
-
-    public static void keepFollowerUpdated() {
-        keepFollowerUpdated(true);
-    }
-
-    public static void keepFollowerUpdated(final boolean ratelimits) {
-        keepFollowerUpdated("", 0); // legacy defaults to collector
-        keepFollowerUpdated("s-expiry", ratelimits ? 3600 : 0);
-    }
-
-    public static void keepFollowerUpdated(final String prefix, final int rateLimit) {
-    }
-
-    public static void setRemote(final String json) {
-        setRemote("", json);
-    }
-
-    public static void setRemote(final String prefix, final String json) {
-        PersistentStore.setString(REMOTE_COLLECTOR_STATUS_STORE + prefix, json);
-    }
-
-    public static SpannableString getRemote() {
-        return getRemote("");
-    }
-
-    public static SpannableString getRemote(final String prefix) {
-        if (debugStringStatic != null) {
-            return new SpannableString(debugStringStatic + " " + prefix);
-        }
-
-        // TODO apply timeout?
-        try {
-            val result = PersistentStore.getString(REMOTE_COLLECTOR_STATUS_STORE + prefix);
-            if (emptyString(result)) return new SpannableString("");
-            return SpannableSerializer.unserializeSpannableString(result);
-        } catch (Exception e) {
-            return new SpannableString("");
-        }
-    }
-
-    private static Class<?> getClassByName(final String name) {
-        try {
-            return Class.forName(BuildConfig.APPLICATION_ID + name);
-        } catch (ClassNotFoundException e) {
-            return null;
-        }
     }
 
 }

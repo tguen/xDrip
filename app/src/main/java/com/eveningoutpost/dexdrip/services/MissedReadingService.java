@@ -11,7 +11,6 @@ import com.eveningoutpost.dexdrip.Home;
 import com.eveningoutpost.dexdrip.models.AlertType;
 import com.eveningoutpost.dexdrip.models.BgReading;
 import com.eveningoutpost.dexdrip.models.JoH;
-import com.eveningoutpost.dexdrip.models.Reminder;
 import com.eveningoutpost.dexdrip.models.Sensor;
 import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
@@ -21,7 +20,6 @@ import com.eveningoutpost.dexdrip.ui.LockScreenWallPaper;
 import com.eveningoutpost.dexdrip.utilitymodels.CollectionServiceStarter;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
 import com.eveningoutpost.dexdrip.utilitymodels.Inevitable;
-import com.eveningoutpost.dexdrip.utilitymodels.NanoStatus;
 import com.eveningoutpost.dexdrip.utilitymodels.Notifications;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
@@ -29,6 +27,7 @@ import com.eveningoutpost.dexdrip.xdrip;
 
 import androidx.preference.PreferenceManager;
 
+import static com.eveningoutpost.dexdrip.utilitymodels.Constants.HOUR_IN_MS;
 import static com.eveningoutpost.dexdrip.utilitymodels.Constants.MINUTE_IN_MS;
 import static com.eveningoutpost.dexdrip.utils.DexCollectionType.getLocalServiceCollectingState;
 
@@ -49,20 +48,16 @@ public class MissedReadingService extends IntentService {
 
         final PowerManager.WakeLock wl = JoH.getWakeLock("missed-reading-service", 60000);
         try {
-
-            final boolean sensorActive = Sensor.isActive();
-            final boolean weAreAFollower = DexCollectionType.getDexCollectionType() == DexCollectionType.Follower; // For now, this is true only for xDrip Sync Follower
-
             Log.d(TAG, "MissedReadingService onHandleIntent"); // test debug log
 
+            final boolean sensorActive = Sensor.isActive();
             final long stale_millis = Home.stale_data_millis();
 
             if (BroadcastEntry.isEnabled() && (!BgReading.last_within_millis(stale_millis))) {
                 BroadcastEntry.sendLatestBG();
             }
 
-
-            if ((Pref.getBoolean("aggressive_service_restart", false) || DexCollectionType.isFlakey())) {//!Home.get_enable_wear() &&
+            if ((Pref.getBoolean("aggressive_service_restart", false) || DexCollectionType.isFlakey())) {
                 if (!BgReading.last_within_millis(stale_millis) && sensorActive && (!getLocalServiceCollectingState())) {
                     if (JoH.ratelimit("aggressive-restart", aggressive_backoff_timer)) {
                         Log.e(TAG, "Aggressively restarting collector service due to lack of reception: backoff: " + aggressive_backoff_timer);
@@ -74,9 +69,6 @@ public class MissedReadingService extends IntentService {
                 }
             }
 
-
-            Reminder.processAnyDueReminders();
-            NanoStatus.keepFollowerUpdated();
             LockScreenWallPaper.timerPoll();
 
             // TODO functionalize the actual checking
@@ -85,7 +77,7 @@ public class MissedReadingService extends IntentService {
                 // we should not do anything in this case. if the ui, changes will be called again
                 return;
             }
-            if (!sensorActive && !weAreAFollower) {
+            if (!sensorActive) {
                 // sensor not running we should return if we are not a follower
                 UserError.Log.d(TAG, "Not processing missed reading alert with no active sensor and not following"); // If this is issued, we may need to expand the list of followers (companion app? Carelink? ...)
                 return;
@@ -101,17 +93,15 @@ public class MissedReadingService extends IntentService {
             final long now = JoH.tsl();
 
             // check if readings have been missed
-            if (BgReading.getTimeSinceLastReading() >= (bg_missed_minutes * 1000 * 60) &&
+            if (BgReading.getTimeSinceLastReading() >= (bg_missed_minutes * MINUTE_IN_MS) &&
                     Pref.getLong("alerts_disabled_until", 0) <= now &&
-                    (BgReading.getTimeSinceLastReading() < (Constants.HOUR_IN_MS * 6)) &&
+                    (BgReading.getTimeSinceLastReading() < 6*HOUR_IN_MS) &&
                     inTimeFrame()) {
                 Notifications.bgMissedAlert(xdrip.getAppContext());
                 checkBackAfterSnoozeTime(xdrip.getAppContext(), now);
             } else {
-
                 long disabletime = Pref.getLong("alerts_disabled_until", 0) - now;
-
-                long missedTime = bg_missed_minutes * 1000 * 60 - BgReading.getTimeSinceLastReading();
+                long missedTime = bg_missed_minutes * MINUTE_IN_MS - BgReading.getTimeSinceLastReading();
                 long alarmIn = Math.max(disabletime, missedTime);
                 checkBackAfterMissedTime(alarmIn);
             }

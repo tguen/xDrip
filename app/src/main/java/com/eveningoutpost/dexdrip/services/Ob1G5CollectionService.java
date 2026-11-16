@@ -165,7 +165,6 @@ import lombok.val;
 public class Ob1G5CollectionService extends G5BaseService {
 
     public static final String TAG = Ob1G5CollectionService.class.getSimpleName();
-    public static final String OB1G5_PREFS = "use_ob1_g5_collector_service";
     private static final String OB1G5_MACSTORE = "G5-mac-for-txid-";
     private static final String OB1G5_STATESTORE = "ob1-state-store-";
     private static final String OB1G5_STATESTORE_TIME = "ob1-state-store-time";
@@ -825,7 +824,7 @@ public class Ob1G5CollectionService extends G5BaseService {
 
     // should this service be running? Used to decide when to shut down
     private static boolean shouldServiceRun() {
-        if (!Pref.getBooleanDefaultFalse(OB1G5_PREFS)) return false;
+//        if (!Pref.getBooleanDefaultFalse(OB1G5_PREFS)) return false;
         if (!(DexCollectionType.getDexCollectionType() == DexcomG5)) return false;
 
         if (!android_wear) {
@@ -1097,16 +1096,11 @@ public class Ob1G5CollectionService extends G5BaseService {
         final String this_model = Build.MODEL;
         UserError.Log.d(TAG, "Checking model: " + this_model);
 
-        if ((JoH.isSamsung() && PersistentStore.getLong(BUGGY_SAMSUNG_ENABLED) > 4)) {
-            UserError.Log.d(TAG, "Enabling wake workaround due to persistent metric");
-            JoH.buggy_samsung = true;
-        }
-
         always_connect = alwaysConnectModels.contains(this_model);
 
         if (alwaysBuggyWakeupModels.contains(this_model)) {
             UserError.Log.e(TAG, "Always buggy wakeup exact match for " + this_model);
-            JoH.buggy_samsung = true;
+//            JoH.buggy_samsung = true;
         }
 
         if (alwaysScanModels.contains(this_model)) {
@@ -1180,15 +1174,7 @@ public class Ob1G5CollectionService extends G5BaseService {
                 } else {
                     if (wakeup_jitter > 1000) {
                         UserError.Log.d(TAG, "Wake up, time jitter: " + niceTimeScalar(wakeup_jitter));
-                        if ((wakeup_jitter > TOLERABLE_JITTER) && (!JoH.buggy_samsung) && JoH.isSamsung()) {
-                            UserError.Log.wtf(TAG, "Enabled wake workaround due to jitter of: " + niceTimeScalar(wakeup_jitter));
-                            JoH.buggy_samsung = true;
-                            PersistentStore.incrementLong(BUGGY_SAMSUNG_ENABLED);
-                            max_wakeup_jitter = 0;
-                        } else {
                             max_wakeup_jitter = Math.max(max_wakeup_jitter, wakeup_jitter);
-                        }
-
                     }
                 }
             }
@@ -2118,19 +2104,12 @@ public class Ob1G5CollectionService extends G5BaseService {
 
     // are we using the G5 Transmitter to evaluate readings
     public static boolean usingNativeMode() {
-        return usingCollector()
-                && Pref.getBooleanDefaultFalse("ob1_g5_use_transmitter_alg")
-                && Pref.getBooleanDefaultFalse(OB1G5_PREFS);
+        return usingCollector();
+//                && Pref.getBooleanDefaultFalse("ob1_g5_use_transmitter_alg")
     }
 
     public static boolean onlyUsingNativeMode() {
-        return (usingNativeMode() && !fallbackToXdripAlgorithm())
-                || usingMockPreCalibrated();
-    }
-
-    public static boolean usingMockPreCalibrated() {
-        return Pref.getBooleanDefaultFalse("fake_data_pre_calibrated")
-                && DexCollectionType.getDexCollectionType() == DexCollectionType.Mock;
+        return usingNativeMode();
     }
 
     public static boolean isProvidingNativeGlucoseData() {
@@ -2140,7 +2119,7 @@ public class Ob1G5CollectionService extends G5BaseService {
     }
 
     public static boolean fallbackToXdripAlgorithm() {
-        return Pref.getBooleanDefaultFalse("ob1_g5_fallback_to_xdrip");
+        return false;
     }
 
     public static void msg(String msg) {
@@ -2279,10 +2258,6 @@ public class Ob1G5CollectionService extends G5BaseService {
 
         if (max_wakeup_jitter > 5000) {
             l.add(new StatusItem("Slowest Wakeup ", niceTimeScalar(max_wakeup_jitter), max_wakeup_jitter > Constants.SECOND_IN_MS * 10 ? CRITICAL : NOTICE));
-        }
-
-        if (JoH.buggy_samsung) {
-            l.add(new StatusItem("Buggy handset", "Using workaround", max_wakeup_jitter < TOLERABLE_JITTER ? Highlight.GOOD : BAD));
         }
 
         final String tx_id = getTransmitterID();
@@ -2561,7 +2536,7 @@ public class Ob1G5CollectionService extends G5BaseService {
     }
 
     public static boolean usingCollector() {
-        return Pref.getBooleanDefaultFalse(OB1G5_PREFS) && DexCollectionType.getDexCollectionType() == DexcomG5;
+        return DexCollectionType.getDexCollectionType() == DexcomG5;
     }
 
     // TODO may want to move this to utility method in the future

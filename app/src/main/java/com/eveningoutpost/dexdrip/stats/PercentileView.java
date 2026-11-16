@@ -10,22 +10,21 @@ import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.util.DisplayMetrics;
-
-import androidx.core.content.ContextCompat;
-import androidx.preference.PreferenceManager;
-
-import com.eveningoutpost.dexdrip.models.UserError.Log;
 import android.view.View;
 
 import com.eveningoutpost.dexdrip.R;
+import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
-import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.Vector;
+
+import androidx.core.content.ContextCompat;
+import androidx.preference.PreferenceManager;
+
 
 /**
  * Created by adrian on 30/06/15.
@@ -130,21 +129,21 @@ public class PercentileView extends View {
         Paint myPaint = new Paint();
         myPaint.setStyle(Paint.Style.STROKE);
         myPaint.setAntiAlias(false);
-        if (Pref.getBooleanDefaultFalse(StatsActivity.SHOW_STATISTICS_PRINT_COLOR)) {
-            myPaint.setColor(Color.BLACK);
-        } else {
+//        if (Pref.getBooleanDefaultFalse(StatsActivity.SHOW_STATISTICS_PRINT_COLOR)) {
+//            myPaint.setColor(Color.BLACK);
+//        } else {
             myPaint.setColor(Color.LTGRAY);
-        }
+//        }
         myPaint.setStrokeWidth(dp2px(1));
 
         Paint myPaintText = new Paint();
         myPaintText.setStyle(Paint.Style.STROKE);
         myPaintText.setAntiAlias(false);
-        if (Pref.getBooleanDefaultFalse(StatsActivity.SHOW_STATISTICS_PRINT_COLOR)) {
-            myPaintText.setColor(Color.BLACK);
-        } else {
+//        if (Pref.getBooleanDefaultFalse(StatsActivity.SHOW_STATISTICS_PRINT_COLOR)) {
+//            myPaintText.setColor(Color.BLACK);
+//        } else {
             myPaintText.setColor(Color.LTGRAY);
-        }
+//        }
         myPaintText.setTextSize(dp2px(10));
 
         canvas.drawLine(dpOffset, 0, dpOffset, canvas.getHeight() - dpOffset, myPaint);

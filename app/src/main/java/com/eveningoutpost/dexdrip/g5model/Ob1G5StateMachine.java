@@ -679,7 +679,7 @@ public class Ob1G5StateMachine {
     public static boolean doGetData(Ob1G5CollectionService parent, RxBleConnection connection) {
         if (connection == null) return false;
         // TODO switch modes depending on conditions as to whether we are using internal
-        final boolean use_g5_internal_alg = Pref.getBooleanDefaultFalse("ob1_g5_use_transmitter_alg");
+        final boolean use_g5_internal_alg = true;
         UserError.Log.d(TAG, use_g5_internal_alg ? ("Requesting Glucose Data " + (usingG6() ? (shortTxId() ? "G7" : "G6") : "G5")) : "Requesting Sensor Data");
 
         if (!use_g5_internal_alg) {
@@ -1317,7 +1317,7 @@ public class Ob1G5StateMachine {
     }
 
     private static boolean acceptCommands() {
-        return DexCollectionType.hasDexcomRaw() && Pref.getBooleanDefaultFalse("ob1_g5_use_transmitter_alg");
+        return DexCollectionType.hasDexcomRaw();
     }
 
     // actual limit is something like 20-30 mins but due to propagation delays its too risky to adjust
@@ -2129,7 +2129,7 @@ public class Ob1G5StateMachine {
     }
 
     public static boolean usingG6() {
-        return Pref.getBooleanDefaultFalse("using_g6");
+        return true;
     }
 
     private static boolean getEGlucose(final Ob1G5CollectionService parent) {

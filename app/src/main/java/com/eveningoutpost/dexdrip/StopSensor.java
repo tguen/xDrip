@@ -17,7 +17,6 @@ import com.eveningoutpost.dexdrip.ui.dialog.GenericConfirmDialog;
 import com.eveningoutpost.dexdrip.utilitymodels.AlertPlayer;
 import com.eveningoutpost.dexdrip.utilitymodels.CollectionServiceStarter;
 import com.eveningoutpost.dexdrip.utilitymodels.Inevitable;
-import com.eveningoutpost.dexdrip.utilitymodels.NanoStatus;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utils.ActivityWithMenu;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
@@ -70,7 +69,6 @@ public class StopSensor extends ActivityWithMenu {
 
         CollectionServiceStarter.restartCollectionServiceBackground();
         Home.staticRefreshBGCharts();
-        NanoStatus.keepFollowerUpdated(false);
     }
 
     public void resetAllCalibrations(View v) {

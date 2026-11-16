@@ -13,7 +13,6 @@ import com.eveningoutpost.dexdrip.alert.Poller;
 import com.eveningoutpost.dexdrip.calibrations.PluggableCalibration;
 import com.eveningoutpost.dexdrip.models.AlertType;
 import com.eveningoutpost.dexdrip.models.JoH;
-import com.eveningoutpost.dexdrip.models.Reminder;
 import com.eveningoutpost.dexdrip.services.MissedReadingService;
 import com.eveningoutpost.dexdrip.services.broadcastservice.BroadcastEntry;
 import com.eveningoutpost.dexdrip.utilitymodels.BgGraphBuilder;
@@ -43,7 +42,6 @@ public class xdrip extends Application {
     private static final String TAG = "xdrip.java";
     @SuppressLint("StaticFieldLeak")
     private static volatile Context context;
-    private static boolean fabricInited = false;
     private static boolean bfInited = false;
     private static Locale LOCALE;
     public static PlusAsyncExecutor executor;
@@ -99,7 +97,6 @@ public class xdrip extends Application {
         } else {
             Log.d(TAG, "Detected running test mode, holding back on background processes");
         }
-        Reminder.firstInit(xdrip.getAppContext());
         PluggableCalibration.invalidateCache();
         Poller.init();
         BgGraphBuilder.setLogging();

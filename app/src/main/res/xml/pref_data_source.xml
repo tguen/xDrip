@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    >
 
     <PreferenceCategory
         android:key="collection_category"
@@ -35,6 +38,8 @@
                     android:key="ob1_g5_use_transmitter_alg"
                     android:summary="@string/summary_ob1_g5_use_transmitter_alg"
                     android:title="@string/title_ob1_g5_use_transmitter_alg"
+
+                    app:isPreferenceVisible="false"
                     />
                 <CheckBoxPreference
                     android:defaultValue="false"

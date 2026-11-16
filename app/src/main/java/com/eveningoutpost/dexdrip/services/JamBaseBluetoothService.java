@@ -5,13 +5,11 @@ import android.bluetooth.BluetoothGatt;
 import android.content.Intent;
 import android.os.IBinder;
 import android.os.PowerManager;
-import androidx.annotation.NonNull;
 
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.utilitymodels.ForegroundServiceStarter;
 import com.eveningoutpost.dexdrip.utilitymodels.Inevitable;
-import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utils.bt.HandleBleScanException;
 import com.polidea.rxandroidble2.RxBleConnection;
@@ -21,12 +19,12 @@ import com.polidea.rxandroidble2.internal.connection.RxBleGattCallback;
 
 import java.util.concurrent.TimeUnit;
 
+import androidx.annotation.NonNull;
 import io.reactivex.Observable;
 import io.reactivex.Scheduler;
 import io.reactivex.exceptions.UndeliverableException;
 import io.reactivex.plugins.RxJavaPlugins;
 import io.reactivex.schedulers.Schedulers;
-
 
 // jamorham base class for reactive bluetooth services
 
@@ -174,13 +172,6 @@ public abstract class JamBaseBluetoothService extends Service {
             }
         }
         return array;
-    }
-
-    protected static void enableBuggySamsungIfNeeded(final String TAG) {
-        if ((JoH.isSamsung() && PersistentStore.getLong(BUGGY_SAMSUNG_ENABLED) > 4)) {
-            UserError.Log.d(TAG, "Enabling wake workaround due to persistent metric");
-            JoH.buggy_samsung = true;
-        }
     }
 
     @Override

@@ -53,7 +53,6 @@ public class IdempotentMigrations {
         legacySettingsFix();
         IncompatibleApps.notifyAboutIncompatibleApps();
         CompatibleApps.notifyAboutCompatibleApps();
-        legacySettingsMoveLanguageFromNoToNb();
         FirstPageFragment.defineDefaults(); // Define the statistics page visibility defaults.
         prefSettingRangeVerification();
         inheritPrefSettingsAfterUpdate();
@@ -142,40 +141,19 @@ public class IdempotentMigrations {
 
     // Force legacy settings to be at their recommended values
     private static void legacySettingsFix() {
-        Pref.setBoolean("use_ob1_g5_collector_service", true);
-        Pref.setBoolean("ob1_g5_fallback_to_xdrip", false);
         Pref.setBoolean("always_unbond_G5", false);
         Pref.setBoolean("always_get_new_keys", true);
-        Pref.setBoolean("run_ble_scan_constantly", false);
         Pref.setBoolean("run_G5_ble_tasks_on_uithread", false);
         Pref.setBoolean("ob1_initiate_bonding_flag", true);
-        Pref.setBoolean("store_sensor_location", false);
-        Pref.setBoolean("using_g6", true);
-        Pref.setBoolean("tidepool_new_auth", true);
         Pref.setBoolean("bridge_battery_alerts", false); // Disable Parakeet
         Pref.setString("bridge_battery_alert_level", "30");
-        Pref.setBoolean("parakeet_status_alerts", false);
-        Pref.setBoolean("parakeet_charge_silent", false);
         Pref.setBoolean("g5_bluetooth_watchdog", true);
         Pref.setBoolean("bluetooth_frequent_reset", false);
-        Pref.setBoolean("use_transmiter_pl_bluetooth", false);
-        Pref.setBoolean("use_rfduino_bluetooth", false);
-        Pref.setBoolean("use_notification_channels", true);
         Pref.setBoolean("run_service_in_foreground", true);
         Pref.setBoolean("notification_channels_grouping", false);
         Pref.setBoolean("use_number_icon_large", false);
         Pref.setBoolean("number_icon_large_arrow", false);
-        Pref.setBoolean("ongoing_notification_channel", true);
         Pref.setString("bg_notification_sound", "default"); // We need this along with a detector in the playFile method to handle the default mp3 option with SDK 26.
-
-    }
-
-    private static void legacySettingsMoveLanguageFromNoToNb() {
-        // Check if the user's language preference is set to "no"
-        if ("no".equals(Pref.getString("forced_language", ""))) {
-        // Update the language preference to "nb"
-        Pref.setString("forced_language", "nb");
-        }
     }
 
     // Correct preference setting values if the values are out of range.

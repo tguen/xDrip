@@ -1,12 +1,5 @@
 package com.eveningoutpost.dexdrip.models;
 
-import static android.bluetooth.BluetoothDevice.PAIRING_VARIANT_PIN;
-import static android.content.Context.ALARM_SERVICE;
-import static com.eveningoutpost.dexdrip.stats.StatsActivity.SHOW_STATISTICS_PRINT_COLOR;
-import static com.eveningoutpost.dexdrip.utilitymodels.Constants.SENSORY_EXPIRY_NOTIFICATION_ID;
-import static com.eveningoutpost.dexdrip.utilitymodels.NotificationChannels.GENERAL_CHANNEL;
-
-import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -17,80 +10,44 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
 import android.bluetooth.BluetoothManager;
-import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.Signature;
 import android.content.res.AssetFileDescriptor;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Point;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
-import android.net.wifi.WifiInfo;
-import android.net.wifi.WifiManager;
 import android.os.Build;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
-import android.provider.Settings;
-
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.view.ContextThemeWrapper;
-import androidx.core.app.NotificationCompat;
-import androidx.core.content.FileProvider;
-import androidx.loader.content.CursorLoader;
-
-import android.text.InputType;
-import android.text.method.DigitsKeyListener;
 import android.util.Base64;
 import android.util.Log;
-import android.view.Display;
-import android.view.Surface;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Toast;
 
 import com.activeandroid.ActiveAndroid;
-import com.eveningoutpost.dexdrip.BuildConfig;
 import com.eveningoutpost.dexdrip.Home;
 import com.eveningoutpost.dexdrip.R;
-import com.eveningoutpost.dexdrip.Reminders;
 import com.eveningoutpost.dexdrip.utilitymodels.AlertPlayer;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
 import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;
-import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utilitymodels.XdripNotificationCompat;
 import com.eveningoutpost.dexdrip.utils.BestGZIPOutputStream;
-import com.eveningoutpost.dexdrip.utils.CipherUtils;
-import com.eveningoutpost.dexdrip.utils.framework.BuggySamsung;
 import com.eveningoutpost.dexdrip.xdrip;
-import com.google.common.primitives.Bytes;
-import com.google.common.primitives.UnsignedInts;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.reflect.TypeToken;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -98,31 +55,33 @@ import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URLEncoder;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.SortedSet;
-import java.util.TreeSet;
 import java.util.concurrent.Semaphore;
-import java.util.zip.CRC32;
-import java.util.zip.Checksum;
 import java.util.zip.Deflater;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.Inflater;
 
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.view.ContextThemeWrapper;
+import androidx.core.app.NotificationCompat;
+import androidx.loader.content.CursorLoader;
 import lombok.val;
+
+import static android.bluetooth.BluetoothDevice.PAIRING_VARIANT_PIN;
+import static android.content.Context.ALARM_SERVICE;
+import static com.eveningoutpost.dexdrip.utilitymodels.Constants.SENSORY_EXPIRY_NOTIFICATION_ID;
+import static com.eveningoutpost.dexdrip.utilitymodels.NotificationChannels.GENERAL_CHANNEL;
+
 
 /**
  * Created by jamorham on 06/01/16.
@@ -234,22 +193,6 @@ public class JoH {
         return new String(hexChars);
     }
 
-    // Convert a stream of bytes to a mac format (i.e: 12:34:AB:BC:DE:FC)
-    public static String bytesToHexMacFormat(final byte[] bytes) {
-        if (bytes == null || bytes.length == 0) {
-            return "NoMac";
-        }
-        final String str = bytesToHex(bytes);
-        final StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < str.length(); i += 2) {
-            if (sb.length() > 0) {
-                sb.append(":");
-            }
-            sb.append(str.substring(i, i + 2));
-        }
-        return sb.toString();
-    }
-
     public static byte[] reverseBytes(byte[] source) {
         byte[] dest = new byte[source.length];
         for (int i = 0; i < source.length; i++) {
@@ -278,25 +221,6 @@ public class JoH {
         }
     }
 
-    public static String macFormat(final String unformatted) {
-        if (unformatted == null) return null;
-        try {
-            return unformatted.replaceAll("[^a-fA-F0-9]", "").replaceAll("(.{2})", "$1:").substring(0, 17);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    public static <K, V extends Comparable<? super V>> SortedSet<Map.Entry<K, V>> mapSortedByValue(Map<K, V> map, boolean descending) {
-        final SortedSet<Map.Entry<K, V>> sortedSet = new TreeSet<>((value1, value2) -> {
-            int result = descending ? value2.getValue().compareTo(value1.getValue())
-                    : value1.getValue().compareTo(value2.getValue());
-            return result != 0 ? result : 1;
-        });
-        sortedSet.addAll(map.entrySet());
-        return sortedSet;
-    }
-
 
     public static String compressString(String source) {
         try {
@@ -313,25 +237,6 @@ public class JoH {
         } catch (Exception e) {
             return null;
         }
-    }
-
-    public static byte[] compressStringToBytes(String string) {
-        try {
-            ByteArrayOutputStream output = new ByteArrayOutputStream(string.length());
-            BestGZIPOutputStream gzipped_data = new BestGZIPOutputStream(output);
-            gzipped_data.write(string.getBytes(Charset.forName("UTF-8")));
-            gzipped_data.close();
-            byte[] compressed = output.toByteArray();
-            output.close();
-            return compressed;
-        } catch (Exception e) {
-            Log.e(TAG, "Exception in compress: " + e.toString());
-            return new byte[0];
-        }
-    }
-
-    public static byte[] compressBytesforPayload(byte[] bytes) {
-        return compressBytesToBytes(Bytes.concat(bytes, bchecksum(bytes)));
     }
 
     public static byte[] compressBytesToBytes(byte[] bytes) {
@@ -427,48 +332,6 @@ public class JoH {
     }
 
 
-    public static String ucFirst(String input) {
-        return input.substring(0, 1).toUpperCase() + input.substring(1).toLowerCase();
-    }
-
-    public static String readLine(final InputStream stream) {
-        try {
-            val buffer = new byte[512];
-            for (int i = 0; i < buffer.length; i++) {
-                val b = stream.read();
-                if (b == -1) return null;
-                if (b == '\n') {
-                    return new String(buffer, 0, i, StandardCharsets.UTF_8);
-                }
-                buffer[i] = (byte) b;
-            }
-        } catch (IOException e) {
-            UserError.Log.e(TAG, "Error reading line: " + e);
-        }
-        return null; // too big
-    }
-
-    public static boolean isSamsung() {
-        return BuggySamsung.isSamsung();
-    }
-
-    private static final String BUGGY_SAMSUNG_ENABLED = "buggy-samsung-enabled";
-    public static void persistentBuggySamsungCheck() {
-        if (!buggy_samsung) {
-           if (JoH.isSamsung() && PersistentStore.getLong(BUGGY_SAMSUNG_ENABLED) > 4) {
-               buggy_samsung = true;
-               UserError.Log.d(TAG,"Enabling wake workaround mode due to historical pattern");
-           }
-        }
-    }
-
-    public static void setBuggySamsungEnabled() {
-        if (!buggy_samsung) {
-            JoH.buggy_samsung = true;
-            PersistentStore.incrementLong(BUGGY_SAMSUNG_ENABLED);
-        }
-    }
-
     public static String getFieldFromURI(final String column, final Uri contentUri) {
         try {
             final String[] projection = { column };
@@ -485,22 +348,6 @@ public class JoH {
         }
     }
 
-
-    public static class DecimalKeyListener extends DigitsKeyListener {
-        private final char[] acceptedCharacters =
-                new char[]{'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-                        new DecimalFormat().getDecimalFormatSymbols().getDecimalSeparator()};
-
-        @Override
-        protected char[] getAcceptedChars() {
-            return acceptedCharacters;
-        }
-
-        public int getInputType() {
-            return InputType.TYPE_CLASS_NUMBER;
-        }
-
-    }
 
     public static String backTrace() {
         return backTrace(1);
@@ -547,23 +394,6 @@ public class JoH {
         }
     }
 
-    public static void dumpBundle(final Bundle bundle, final String tag) {
-        if (bundle != null) {
-            for (String key : bundle.keySet()) {
-                Object value = bundle.get(key);
-                if (value != null) {
-                    UserError.Log.d(tag, String.format("%s %s (%s)", key,
-                            value.toString(), value.getClass().getName()));
-                    if (value instanceof Bundle) {
-                        dumpBundle((Bundle) value, tag + "::" + key);
-                    }
-                }
-            }
-        } else {
-            UserError.Log.d(tag, "Bundle is empty");
-        }
-    }
-
     public static synchronized void logException(Exception e) {
         Log.e(TAG, e.getMessage(), e);
     }
@@ -576,17 +406,6 @@ public class JoH {
         Log.i(TAG, message);
     }
 
-
-
-    // compare stored byte array hashes
-    public static synchronized boolean differentBytes(String name, byte[] bytes) {
-        final String id = "differentBytes-" + name;
-        final String last_hash = PersistentStore.getString(id);
-        final String this_hash = CipherUtils.getSHA256(bytes);
-        if (this_hash.equals(last_hash)) return false;
-        PersistentStore.setString(id, this_hash);
-        return true;
-    }
 
     public static synchronized void clearRatelimit(final String name) {
         if (PersistentStore.getLong(name) > 0) {
@@ -672,47 +491,6 @@ public class JoH {
         }
     }
 
-    public static boolean isOldVersion(Context context) {
-        try {
-            final Signature[] pinfo = context.getPackageManager().getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNATURES).signatures;
-            if (pinfo.length == 1) {
-                final Checksum s = new CRC32();
-                final byte[] ba = pinfo[0].toByteArray();
-                s.update(ba, 0, ba.length);
-                if (s.getValue() == 2009579833) return true;
-            }
-        } catch (Exception e) {
-            Log.d(TAG, "exception: " + e);
-        }
-        return false;
-    }
-
-    public static boolean getWifiSleepPolicyNever() {
-        try {
-            int policy = Settings.Global.getInt(xdrip.getAppContext().getContentResolver(), android.provider.Settings.Global.WIFI_SLEEP_POLICY);
-            Log.d(TAG, "Current WifiPolicy: " + ((policy == Settings.Global.WIFI_SLEEP_POLICY_NEVER) ? "Never" : Integer.toString(policy)) + " " + Settings.Global.WIFI_SLEEP_POLICY_DEFAULT + " " + Settings.Global.WIFI_SLEEP_POLICY_NEVER_WHILE_PLUGGED);
-            return (policy == Settings.Global.WIFI_SLEEP_POLICY_NEVER);
-        } catch (Exception e) {
-            Log.e(TAG, "Exception during global settings policy");
-            return true; // we don't know anything
-        }
-    }
-
-    public static void benchmark_method_start() {
-        benchmarks.put(backTrace(0), ts());
-    }
-
-    public static void benchmark_method_end() {
-        String name = backTrace(0);
-        try {
-
-            double timing = ts() - benchmarks.get(name);
-            Log.i(TAG, "Benchmark: " + name + " " + timing + "ms");
-        } catch (Exception e) {
-            Log.e(TAG, "Benchmark: " + name + " no benchmark set!");
-        }
-    }
-
     public static void fixActionBar(AppCompatActivity context) {
         try {
             context.getSupportActionBar().setDisplayShowHomeEnabled(true);
@@ -721,16 +499,6 @@ public class JoH {
             Log.e(TAG, "Got exception with supportactionbar: " + e.toString());
 
         }
-    }
-
-    public static HashMap<String, Object> JsonStringtoMap(String json) {
-        return new Gson().fromJson(json, new TypeToken<HashMap<String, Object>>() {
-        }.getType());
-    }
-
-    public static List<Float> JsonStringToFloatList(String json) {
-        return new Gson().fromJson(json, new TypeToken<ArrayList<Float>>() {
-        }.getType());
     }
 
     private static Gson gson_instance;
@@ -849,54 +617,6 @@ public class JoH {
         }
     }
 
-    public static String niceTimeScalarRedux(long t) {
-        return niceTimeScalar(t).replaceFirst("^1 ", "");
-    }
-
-    public static String niceTimeScalarShort(long t) {
-        return niceTimeScalar(t).replaceFirst("([A-z]).*$", "$1");
-    }
-
-    public static String niceTimeScalarShortWithDecimalHours(long t) {
-        if (t > Constants.HOUR_IN_MS) {
-            return niceTimeScalar(t,1).replaceFirst("([A-z]).*$", "$1");
-        } else {
-            return niceTimeScalar(t).replaceFirst("([A-z]).*$", "$1");
-        }
-    }
-
-    public static Uri safeParseSoundUri(final String input) {
-        if (input == null || input.trim().isEmpty()) {
-            return null;
-        }
-
-        // Already safe URIs
-        if (input.startsWith("content://") ||
-                input.startsWith("android.resource://")) {
-            return Uri.parse(input);
-        }
-
-        // Handle file:// or raw file paths
-        File file;
-        if (input.startsWith("file://")) {
-            file = new File(Uri.parse(input).getPath());
-        } else {
-            file = new File(input);
-        }
-
-        // If file doesn't exist, fallback to parsing
-        if (!file.exists()) {
-            UserError.Log.wtf(TAG, "File does not exist: " + file.getAbsolutePath()+ " using fallback sound");
-            return Uri.parse("default");
-        }
-        val context = xdrip.getAppContext();
-        return FileProvider.getUriForFile(
-                context,
-                context.getPackageName() + ".provider",
-                file
-        );
-    }
-
     public static String normalizeNumber(final String str) {
         val normalized = new StringBuilder();
 
@@ -938,20 +658,6 @@ public class JoH {
         }
     }
 
-    public static long tolerantParseLong(final String str, final long def) {
-        if (str == null) return def;
-        try {
-            return Long.parseLong(str);
-        } catch (NumberFormatException e) {
-            return def;
-        }
-    }
-
-
-    public static String getRFC822String(long timestamp) {
-        final SimpleDateFormat dateFormat = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US);
-        return dateFormat.format(new Date(timestamp));
-    }
 
     public static PowerManager.WakeLock getWakeLock(final String name, int millis) {
         final PowerManager pm = (PowerManager) xdrip.getAppContext().getSystemService(Context.POWER_SERVICE);
@@ -1010,23 +716,6 @@ public class JoH {
                 || (activeNetwork.getType() == ConnectivityManager.TYPE_BLUETOOTH));
     }
 
-    public static boolean isMobileDataOrEthernetConnected() {
-        final ConnectivityManager cm =
-                (ConnectivityManager) xdrip.getAppContext().getSystemService(Context.CONNECTIVITY_SERVICE);
-        NetworkInfo activeNetwork = cm.getActiveNetworkInfo();
-        final boolean isConnected = activeNetwork != null &&
-                activeNetwork.isConnected();
-        return isConnected && ((activeNetwork.getType() == ConnectivityManager.TYPE_MOBILE) || (activeNetwork.getType() == ConnectivityManager.TYPE_ETHERNET));
-    }
-
-    public static boolean isAnyNetworkConnected() {
-        final ConnectivityManager cm =
-                (ConnectivityManager) xdrip.getAppContext().getSystemService(Context.CONNECTIVITY_SERVICE);
-        NetworkInfo activeNetwork = cm.getActiveNetworkInfo();
-        return activeNetwork != null &&
-                activeNetwork.isConnected();
-    }
-
     public static boolean isScreenOn() {
         final PowerManager pm = (PowerManager) xdrip.getAppContext().getSystemService(Context.POWER_SERVICE);
 
@@ -1047,52 +736,6 @@ public class JoH {
         }
     }
 
-    public static String getWifiSSID() {
-        try {
-            final WifiManager wifi_manager = (WifiManager) xdrip.getAppContext().getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            if (wifi_manager.isWifiEnabled()) {
-                final WifiInfo wifiInfo = wifi_manager.getConnectionInfo();
-                if (wifiInfo != null) {
-                    final NetworkInfo.DetailedState wifi_state = WifiInfo.getDetailedStateOf(wifiInfo.getSupplicantState());
-                    if (wifi_state == NetworkInfo.DetailedState.CONNECTED
-                            || wifi_state == NetworkInfo.DetailedState.OBTAINING_IPADDR
-                            || wifi_state == NetworkInfo.DetailedState.CAPTIVE_PORTAL_CHECK) {
-                        String ssid = wifiInfo.getSSID();
-                        if (ssid.equals("<unknown ssid>")) return null; // WifiSsid.NONE;
-                        if (ssid.charAt(0) == '"') ssid = ssid.substring(1);
-                        if (ssid.charAt(ssid.length() - 1) == '"')
-                            ssid = ssid.substring(0, ssid.length() - 1);
-                        return ssid;
-                    }
-                }
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Got exception in getWifiSSID: " + e);
-        }
-        return null;
-    }
-
-    public static boolean getWifiFuzzyMatch(String local, String remote) {
-        if ((local == null) || (remote == null) || (local.length() == 0) || (remote.length() == 0))
-            return false;
-        final int slen = Math.min(local.length(), remote.length());
-        final int llen = Math.max(local.length(), remote.length());
-        int matched = 0;
-        for (int i = 0; i < slen; i++) {
-            if (local.charAt(i) == (remote.charAt(i))) matched++;
-        }
-        boolean result = false;
-        if (matched == slen) result = true; // shorter string is substring
-        final double quota = (double) matched / (double) llen;
-        final int dmatch = llen - matched;
-        if (slen > 2) {
-            if (dmatch < 3) result = true;
-            if (quota > 0.80) result = true;
-        }
-        //Log.d(TAG, "l:" + local + " r:" + remote + " slen:" + slen + " llen:" + llen + " matched:" + matched + "  q:" + JoH.qs(quota, 2) + "  dm:" + dmatch + " RESULT: " + result);
-        return result;
-    }
-
     public static boolean runOnUiThread(Runnable theRunnable) {
         final Handler mainHandler = new Handler(xdrip.getAppContext().getMainLooper());
         return mainHandler.post(theRunnable);
@@ -1106,14 +749,6 @@ public class JoH {
     public static void removeUiThreadRunnable(Runnable theRunnable) {
         final Handler mainHandler = new Handler(xdrip.getAppContext().getMainLooper());
         mainHandler.removeCallbacks(theRunnable);
-    }
-
-    public static void hardReset() {
-        try {
-            android.os.Process.killProcess(android.os.Process.myPid());
-        } catch (Exception e) {
-            // not much to do
-        }
     }
 
     public static void static_toast(final Context context, final String msg, final int length) {
@@ -1339,10 +974,6 @@ public class JoH {
         }
     }
 
-    public static void stopService(Class c) {
-        xdrip.getAppContext().stopService(new Intent(xdrip.getAppContext(), c));
-    }
-
     public static void startService(Class c) {
         final Intent intent = new Intent(xdrip.getAppContext(), c);
         try {
@@ -1416,116 +1047,6 @@ public class JoH {
     }
 
 
-    public static Bitmap screenShot(View view, String annotation) {
-
-        if (view == null) {
-            static_toast_long("View is null in screenshot!");
-            return null;
-        }
-        final int width = view.getWidth();
-        final int height = view.getHeight();
-        Log.d(TAG, "Screenshot called: " + width + "," + height);
-        final Bitmap bitmap = Bitmap.createBitmap(width,
-                height, Bitmap.Config.ARGB_8888);
-
-        final Canvas canvas = new Canvas(bitmap);
-        if (Pref.getBooleanDefaultFalse(SHOW_STATISTICS_PRINT_COLOR)) {
-            Paint paint = new Paint();
-            paint.setColor(Color.WHITE);
-            paint.setStyle(Paint.Style.FILL);
-            canvas.drawRect(0, 0, width, height, paint);
-        }
-
-
-        view.destroyDrawingCache();
-        view.layout(0, 0, width, height);
-        view.draw(canvas);
-
-        if (annotation != null) {
-            final int offset = (annotation != null) ? 40 : 0;
-            final Bitmap bitmapf = Bitmap.createBitmap(width,
-                    height + offset, Bitmap.Config.ARGB_8888);
-            final Canvas canvasf = new Canvas(bitmapf);
-
-            Paint paint = new Paint();
-            if (Pref.getBooleanDefaultFalse(SHOW_STATISTICS_PRINT_COLOR)) {
-                paint.setColor(Color.WHITE);
-                paint.setStyle(Paint.Style.FILL);
-                canvasf.drawRect(0, 0, width, offset, paint);
-                paint.setColor(Color.BLACK);
-            } else {
-                paint.setColor(Color.GRAY);
-            }
-            paint.setTextSize(20);
-            // paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_OUT));
-            canvasf.drawBitmap(bitmap, 0, offset, paint);
-            canvasf.drawText(annotation, 50, (offset / 2) + 5, paint);
-            bitmap.recycle();
-            return bitmapf;
-        }
-
-        return bitmap;
-    }
-
-    public static Bitmap screenShot2(View view) {
-        Log.d(TAG, "Screenshot2 called: " + view.getWidth() + "," + view.getHeight());
-        view.setDrawingCacheEnabled(true);
-        view.buildDrawingCache(true);
-        final Bitmap bitmap = view.getDrawingCache(true);
-        return bitmap;
-    }
-
-    public static Bitmap getBitmapFromView(final View root, final int width, final int height) {
-        val params = new ViewGroup.LayoutParams(width, height);
-        root.setLayoutParams(params);
-        val measuredWidth = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY);
-        val measuredHeight = View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY);
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        val canvas = new Canvas(bitmap);
-        canvas.drawColor(Color.WHITE);
-        root.destroyDrawingCache();
-        root.measure(measuredWidth, measuredHeight);
-        root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
-        root.draw(canvas);
-        return bitmap;
-    }
-
-
-    public static void bitmapToFile(Bitmap bitmap, String path, String fileName) {
-
-        if (bitmap == null) return;
-        Log.d(TAG, "bitmapToFile: " + bitmap.getWidth() + "x" + bitmap.getHeight());
-        File dir = new File(path);
-        if (!dir.exists())
-            dir.mkdirs();
-        final File file = new File(path, fileName);
-        try {
-            FileOutputStream output = new FileOutputStream(file);
-            final boolean result = bitmap.compress(Bitmap.CompressFormat.PNG, 80, output);
-            output.flush();
-            output.close();
-            Log.d(TAG, "Bitmap compress result: " + result);
-        } catch (Exception e) {
-            Log.e(TAG, "Got exception writing bitmap to file: " + e);
-        }
-    }
-
-    public static void shareImage(final Context context, final File file) {
-        final Uri uri = FileProvider.getUriForFile(context, BuildConfig.APPLICATION_ID + ".provider", file);
-        final Intent intent = new Intent();
-        intent.setAction(Intent.ACTION_SEND);
-        intent.setType("image/*");
-        intent.putExtra(android.content.Intent.EXTRA_SUBJECT, "");
-        intent.putExtra(android.content.Intent.EXTRA_TEXT, "");
-        intent.putExtra(Intent.EXTRA_STREAM, uri);
-        intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try {
-            context.startActivity(Intent.createChooser(intent, "Share"));
-        } catch (ActivityNotFoundException e) {
-            static_toast_long("No suitable app to show an image!");
-        }
-    }
-
     public static void cancelAlarm(Context context, PendingIntent serviceIntent) {
         // do we want a try catch block here?
         final AlarmManager alarm = (AlarmManager) context.getSystemService(ALARM_SERVICE);
@@ -1547,16 +1068,7 @@ public class JoH {
             } catch (Exception e) {
                 Log.e(TAG, "Exception cancelling alarm in wakeUpIntent: " + e);
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                if (buggy_samsung && Pref.getBoolean("allow_samsung_workaround", true)) {
-                    alarm.setAlarmClock(new AlarmManager.AlarmClockInfo(wakeTime, null), pendingIntent);
-                } else {
                     alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wakeTime, pendingIntent);
-                }
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                alarm.setExact(AlarmManager.RTC_WAKEUP, wakeTime, pendingIntent);
-            } else
-                alarm.set(AlarmManager.RTC_WAKEUP, wakeTime, pendingIntent);
         } else {
             Log.e(TAG, "wakeUpIntent - pending intent was null!");
         }
@@ -1601,9 +1113,6 @@ public class JoH {
         }
         String type = "general_notification";
         switch (notificationId) {
-            case Reminders.NOTIFICATION_ID:
-                type = "reminder";
-                break;
             case SENSORY_EXPIRY_NOTIFICATION_ID:
                 type = "sensor_expiry";
                 break;
@@ -1683,60 +1192,8 @@ public class JoH {
     }
 
 
-    public static void releaseOrientation(Activity activity) {
-        activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-    }
-
-    @SuppressWarnings("deprecation")
-    @SuppressLint("NewApi")
-    public static void lockOrientation(Activity activity) {
-        Display display = activity.getWindowManager().getDefaultDisplay();
-        int rotation = display.getRotation();
-        int height;
-        int width;
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.HONEYCOMB_MR2) {
-            height = display.getHeight();
-            width = display.getWidth();
-        } else {
-            Point size = new Point();
-            display.getSize(size);
-            height = size.y;
-            width = size.x;
-        }
-        switch (rotation) {
-            case Surface.ROTATION_90:
-                if (width > height)
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
-                else
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT);
-                break;
-            case Surface.ROTATION_180:
-                if (height > width)
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT);
-                else
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE);
-                break;
-            case Surface.ROTATION_270:
-                if (width > height)
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE);
-                else
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-                break;
-            default:
-                if (height > width)
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-                else
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
-        }
-    }
-
     public static boolean areWeRunningOnAndroidWear() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH
-                && xdrip.getAppContext().getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
-    }
-
-    public static boolean isAirplaneModeEnabled(Context context) {
-        return Settings.Global.getInt(context.getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0) != 0;
+        return false;
     }
 
 
@@ -1810,16 +1267,6 @@ public class JoH {
             }
         }
         return true;
-    }
-
-    public static String getLocalBluetoothName() {
-        try {
-            final String name = BluetoothAdapter.getDefaultAdapter().getName();
-            if (name == null) return "";
-            return name;
-        } catch (Exception e) {
-            return "";
-        }
     }
 
     public static boolean refreshDeviceCache(String thisTAG, BluetoothGatt gatt){
@@ -1978,31 +1425,6 @@ public class JoH {
         UserError.Log.d(TAG, "unBond() finished");
     }
 
-    public static Field getField(final Class clazz, final String fieldName)
-            throws NoSuchFieldException {
-        try {
-            return clazz.getDeclaredField(fieldName);
-        } catch (NoSuchFieldException e) {
-            Class superClass = clazz.getSuperclass();
-            if (superClass == null) {
-                throw e;
-            } else {
-                return getField(superClass, fieldName);
-            }
-        }
-    }
-
-
-    public static Map<String, String> bundleToMap(Bundle bundle) {
-        final HashMap<String, String> map = new HashMap<>();
-        for (String key : bundle.keySet()) {
-            Object value = bundle.get(key);
-            if (value != null) {
-                map.put(key, value.toString());
-            }
-        }
-        return map;
-    }
 
     public static void threadSleep(long millis) {
         try {
@@ -2010,18 +1432,6 @@ public class JoH {
         } catch (InterruptedException e) {
             //
         }
-    }
-
-    public static ByteBuffer bArrayAsBuffer(byte[] bytes) {
-        final ByteBuffer bb = ByteBuffer.allocate(bytes.length);
-        bb.put(bytes);
-        return bb;
-    }
-
-    public static byte[] splitBytes(final byte[] source, final int start, final int length) {
-        final byte[] newBytes = new byte[length];
-        System.arraycopy(source, start, newBytes, 0, length);
-        return newBytes;
     }
 
     public static byte[] joinBytes(final byte[] first, final byte[] second) {
@@ -2035,39 +1445,6 @@ public class JoH {
         return result;
     }
 
-
-    public static long checksum(byte[] bytes) {
-        if (bytes == null) return 0;
-        final CRC32 crc = new CRC32();
-        crc.update(bytes);
-        return crc.getValue();
-    }
-
-
-
-    public static byte[] bchecksum(byte[] bytes) {
-        final long c = checksum(bytes);
-        final byte[] buf = new byte[4];
-        ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN).putInt((int) c);
-        return buf;
-    }
-
-    public static boolean checkChecksum(byte[] bytes) {
-        if ((bytes == null) || (bytes.length < 4)) return false;
-        final CRC32 crc = new CRC32();
-        crc.update(bytes, 0, bytes.length - 4);
-        final long buffer_crc = UnsignedInts.toLong(ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).getInt(bytes.length - 4));
-        return buffer_crc == crc.getValue();
-    }
-
-    public static int parseIntWithDefault(String number, int radix, int defaultVal) {
-        try {
-            return Integer.parseInt(number, radix);
-       } catch (NumberFormatException e) {
-           Log.e(TAG, "Error parsing integer number = " + number + " radix = " + radix);
-           return defaultVal;
-       }
-    }
 
     public static double roundDouble(final double value, int places) {
         if (places < 0) throw new IllegalArgumentException("Invalid decimal places");
@@ -2100,6 +1477,5 @@ public class JoH {
     public static boolean emptyString(final String str) {
         return str == null || str.length() == 0;
     }
-
 
 }

@@ -44,7 +44,6 @@ import com.eveningoutpost.dexdrip.g5model.DexTimeKeeper;
 import com.eveningoutpost.dexdrip.g5model.Ob1G5StateMachine;
 import com.eveningoutpost.dexdrip.g5model.SensorDays;
 import com.eveningoutpost.dexdrip.models.ActiveBgAlert;
-import com.eveningoutpost.dexdrip.models.ActiveBluetoothDevice;
 import com.eveningoutpost.dexdrip.models.BgReading;
 import com.eveningoutpost.dexdrip.models.BloodTest;
 import com.eveningoutpost.dexdrip.models.Calibration;
@@ -712,10 +711,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         return false;
     }
 
-    public static boolean get_is_libre_whole_house_collector() {
-        return false;
-    }
-
     public static boolean get_engineering_mode() {
         return false;
     }
@@ -905,28 +900,9 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         }
     }
 
-    private void updateCurrentBgInfoForWifiWixel(DexCollectionType collector, TextView notificationText) {
-    }
-
-    private void updateCurrentBgInfoForBtBasedWixel(DexCollectionType collector, TextView notificationText) {
-    }
-
     private void updateCurrentBgInfoCommon(DexCollectionType collector, TextView notificationText) {
         if (alreadyDisplayedBgInfoCommon) return; // with bluetooth and wifi, skip second time
         alreadyDisplayedBgInfoCommon = true;
-
-        if(get_is_libre_whole_house_collector()) {
-            Long lastReading = PersistentStore.getLong("libre-reading-timestamp");
-            if(lastReading == 0) {
-                notificationText.setText(R.string.in_libre_all_house_mode_no_readings_collected_yet);
-            } else {
-                int minutes = (int) (tsl() - lastReading) / (60 * 1000);
-                final String fmt = getString(R.string.minutes_ago);
-                notificationText.setText(R.string.in_libre_all_house_mode_last_data_collected);
-                notificationText.append(MessageFormat.format(fmt, minutes));
-            }
-            return;
-        }
 
         boolean isSensorActive = Sensor.isActive();
 
@@ -939,11 +915,9 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
 
         if (!isSensorActive) {
             // Define a variable (notConnectedToG6Yet) that is only true if Native G6 is chosen, but, transmitter days is unknown or not synced yet.
-            boolean notConnectedToG6Yet = DexCollectionType.getDexCollectionType() == DexcomG5 && Pref.getBooleanDefaultFalse("ob1_g5_use_transmitter_alg") && Pref.getBooleanDefaultFalse("using_g6") && (DexTimeKeeper.getTransmitterAgeInDays(getTransmitterID()) == -1 || !DexSyncKeeper.isReady(getTransmitterID()));
-            if (notConnectedToG6Yet || shortTxId()) { // Only if G6 has been selected and transmitter is not synced yet, or if G7 has been selected.
+            boolean notConnectedToG6Yet = DexCollectionType.getDexCollectionType() == DexcomG5 && (DexTimeKeeper.getTransmitterAgeInDays(getTransmitterID()) == -1 || !DexSyncKeeper.isReady(getTransmitterID()));
+            if (/*notConnectedToG6Yet ||*/ DexCollectionType.isG7()) { // Only if G6 has been selected and transmitter is not synced yet, or if G7 has been selected.
                 notificationText.setText(R.string.wait_to_connect);
-            } else { // Only if G6 is not selected or G6 transmitter is synced.
-                notificationText.setText(R.string.now_start_your_sensor);
             }
 
             displayCurrentInfo(); // update the display even with no sensor to clear old data
@@ -1155,36 +1129,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
     private void showUncalibratedSlope() {
         currentBgValueText.setText(BgReading.getSlopeArrowSymbolBeforeCalibration());
         currentBgValueText.setTextColor(getCol(X.color_predictive));
-    }
-
-    private void updateCurrentBgInfoForBtShare(TextView notificationText) {
-        if ((android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.JELLY_BEAN_MR2)) {
-            notificationText.setText(R.string.unfortunately_andoird_version_no_blueooth_low_energy);
-            return;
-        }
-
-        String receiverSn = Pref.getString("share_key", "SM00000000").toUpperCase();
-        if (receiverSn.compareTo("SM00000000") == 0 || receiverSn.length() == 0) {
-            notificationText.setText(R.string.please_set_dex_receiver_serial_number);
-            return;
-        }
-
-        if (receiverSn.length() < 10) {
-            notificationText.setText(R.string.double_check_dex_receiver_serial_number);
-            return;
-        }
-
-        if (ActiveBluetoothDevice.first() == null) {
-            notificationText.setText(R.string.now_pair_with_your_dexcom_share);
-            return;
-        }
-
-        if (!Sensor.isActive()) {
-            notificationText.setText(R.string.now_choose_start_sensor_in_settings);
-            return;
-        }
-
-        displayCurrentInfo();
     }
 
     private void displayCurrentInfo() {
