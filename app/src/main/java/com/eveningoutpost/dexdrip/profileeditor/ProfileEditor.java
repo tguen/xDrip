@@ -13,7 +13,6 @@ import android.widget.Button;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-import com.eveningoutpost.dexdrip.BaseAppCompatActivity;
 import com.eveningoutpost.dexdrip.Home;
 import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.importedlibraries.dexcom.Dex_Constants;
@@ -30,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -39,7 +39,7 @@ import androidx.recyclerview.widget.RecyclerView;
  * Created by jamorham on 21/06/2016.
  */
 
-public class ProfileEditor extends BaseAppCompatActivity {
+public class ProfileEditor extends AppCompatActivity {
 
     private static final String TAG = "jamorhamprofile";
     private final List<ProfileItem> profileItemList = new ArrayList<>();

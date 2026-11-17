@@ -11,6 +11,8 @@ import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.serializeBinaryPrefsM
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.databinding.ObservableBoolean;
 import androidx.databinding.ObservableField;
 import android.graphics.drawable.BitmapDrawable;
@@ -23,7 +25,6 @@ import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 
-import com.eveningoutpost.dexdrip.BaseAppCompatActivity;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
@@ -48,7 +49,7 @@ import java.util.concurrent.TimeUnit;
 
 import lombok.val;
 
-public class DisplayQRCode extends BaseAppCompatActivity {
+public class DisplayQRCode extends AppCompatActivity {
 
 
     private static final String TAG = "jamorham qr";

@@ -79,6 +79,11 @@ public enum DexCollectionType {
         return DexCollectionType.getBestCollectorHardwareName().equals("G7");
     }
 
+    public static boolean isDexcom() {
+        DexCollectionType t = getDexCollectionType();
+        return t != null && (t.equals(DexcomG5) || t.equals(DexcomG6));
+    }
+
     public static boolean isDexcom(DexCollectionType t) {
         return t != null && (t.equals(DexcomG5) || t.equals(DexcomG6));
     }
@@ -89,10 +94,6 @@ public enum DexCollectionType {
 
     public static boolean hasDexcomRaw() {
         return hasDexcomRaw(getDexCollectionType());
-    }
-
-    public static boolean usesClassicTransmitterBattery() {
-        return false;
     }
 
     public static boolean hasDexcomRaw(DexCollectionType type) {
@@ -126,7 +127,7 @@ public enum DexCollectionType {
         final Boolean result = getPhoneServiceRunningState();
         // if phone running don't bother checking wear
         if ((result != null) && result) return true;
-        return getWatchServiceRunningState();
+        return false;
     }
 
     public static Boolean getPhoneServiceRunningState() {
@@ -149,10 +150,6 @@ public enum DexCollectionType {
     }
 
 
-    public static Boolean getWatchServiceRunningState() {
-        return false;
-    }
-
     public static String getBestCollectorHardwareName() {
         final DexCollectionType dct = getDexCollectionType();
         switch (dct) {
@@ -165,10 +162,6 @@ public enum DexCollectionType {
             default:
                 return dct.name();
         }
-    }
-
-    public static String getBestBridgeBatteryPercentString() {
-            return "";
     }
 
     public boolean isActive() {

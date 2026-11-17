@@ -11,7 +11,6 @@ import java.util.Date;
 // Some of this code may have been modified for use in this project
 
 public class CalSubrecord {
-    private static final String TAG = CalSubrecord.class.getSimpleName();
     private Date dateEntered;
     private int calBGL;
     private int calRaw;
@@ -40,11 +39,4 @@ public class CalSubrecord {
         return calRaw;
     }
 
-    public Date getDateApplied() {
-        return dateApplied;
-    }
-
-    public byte getUnk() {
-        return unk;
-    }
 }

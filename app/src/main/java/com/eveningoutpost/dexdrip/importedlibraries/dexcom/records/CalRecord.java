@@ -9,7 +9,6 @@ import java.nio.ByteOrder;
 // Some of this code may have been modified for use in this project
 
 public class CalRecord extends GenericTimestampRecord {
-    private static final String TAG = CalRecord.class.getSimpleName();
     private double slope;
     private double intercept;
     private double scale;
@@ -54,16 +53,8 @@ public class CalRecord extends GenericTimestampRecord {
         return scale;
     }
 
-    public int[] getUnk() {
-        return unk;
-    }
-
     public double getDecay() {
         return decay;
-    }
-
-    public int getNumRecords() {
-        return numRecords;
     }
 
     public CalSubrecord[] getCalSubrecords() {

@@ -94,57 +94,28 @@ public class CollectionServiceStarter {
         }
     }
 
-    // are we in the specifc mode supporting wifi and dexbridge at the same time
-    private static boolean isWifiandDexBridge() {
-        return false;
-    }
-
-    // are we in any mode which supports dexbridge
-    public static boolean isDexBridgeOrWifiandDexBridge() {
-        return isWifiandDexBridge() || isDexbridgeWixel(xdrip.getAppContext());
-    }
-
-    private static boolean isDexbridgeWixel(Context context) {
-        String collection_method = Pref.getString("dex_collection_method", "BluetoothWixel");
-        return collection_method.equals("DexbridgeWixel");
-    }
-
-    public static boolean isBTShare(Context context) {
-        String collection_method = Pref.getString("dex_collection_method", "BluetoothWixel");
-        return collection_method.equals("DexcomShare");
-    }
-
-    public static boolean isBTG5(Context context) {
-
-        String collection_method = Pref.getString("dex_collection_method", "BluetoothWixel");
-        return collection_method.equals("DexcomG5");
-    }
-
-    private static boolean isBTG5(String collection_method) {
-        return collection_method.equals("DexcomG5");
-    }
-
 
     private void stopAll() {
         Log.d(TAG, "stop all");
         stopG5Service();
     }
 
-    private void start(Context context, String collection_method) {
-        Log.d(TAG, "start called: " + collection_method);
+    private void start(Context context) {
+        DexCollectionType t = DexCollectionType.getDexCollectionType();
+
+        Log.d(TAG, "start called: " + t.getInternalName());
         this.mContext = context;
 //        xdrip.checkAppContext(context);
 
-        DexCollectionType t = DexCollectionType.valueOf(collection_method);
         if (DexCollectionType.isDexcom(t)) {
             Log.d(TAG, "Starting G5 collector");
                 startBtG5Service();
         }
-        Log.d(TAG, collection_method);
+        Log.d(TAG, t.getInternalName());
     }
 
     private void start() {
-        start(xdrip.getAppContext(), Pref.getString("dex_collection_method", "BluetoothWixel"));
+        start(xdrip.getAppContext());
     }
 
     // private constructer, use static methods to start

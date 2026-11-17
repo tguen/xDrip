@@ -16,7 +16,6 @@ import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.Sensor;
 import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
-import com.eveningoutpost.dexdrip.utilitymodels.CollectionServiceStarter;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
 import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
@@ -45,11 +44,6 @@ public class AddCalibration extends AppCompatActivity implements NavigationDrawe
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (CollectionServiceStarter.isBTShare(getApplicationContext())) {
-            Intent intent = new Intent(this, Home.class);
-            startActivity(intent);
-            finish();
-        }
         setContentView(R.layout.activity_add_calibration);
         JoH.fixActionBar(this);
         addListenerOnButton();

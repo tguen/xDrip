@@ -809,7 +809,8 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         notificationText.setTextColor(Color.RED);
 
         final DexCollectionType collector = DexCollectionType.getDexCollectionType();
-        isG5Share = CollectionServiceStarter.isBTG5(getApplicationContext());
+//        isG5Share = CollectionServiceStarter.isBTG5(getApplicationContext());
+        isG5Share = DexCollectionType.isDexcom();
         alreadyDisplayedBgInfoCommon = false; // reset flag
         if (isG5Share) {
             updateCurrentBgInfoCommon(collector, notificationText);
@@ -921,17 +922,17 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
 
             if ((dialog == null) || (!dialog.isShowing())) {
                 if (!Experience.gotData() && Experience.backupAvailable() && JoH.ratelimit("restore-backup-prompt", 10)) {
-                    final AlertDialog.Builder builder = new AlertDialog.Builder(this);
-                    final Context context = this;
-                    builder.setTitle(gs(R.string.restore_backup));
-                    builder.setMessage(gs(R.string.do_you_want_to_restore_the_backup_file_) + Pref.getString("last-saved-database-zip", "ERROR").replaceFirst("^.*/", ""));
-                    builder.setNegativeButton(gs(R.string.no), (dialog, which) -> dialog.dismiss());
-                    builder.setPositiveButton(gs(R.string.restore), (dialog, which) -> {
-                        dialog.dismiss();
-                        startActivity(new Intent(context, ImportDatabaseActivity.class).putExtra("importit", Pref.getString("last-saved-database-zip", "")).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                    });
-                    dialog = builder.create();
-                    dialog.show();
+//                    final AlertDialog.Builder builder = new AlertDialog.Builder(this);
+//                    final Context context = this;
+//                    builder.setTitle(gs(R.string.restore_backup));
+//                    builder.setMessage(gs(R.string.do_you_want_to_restore_the_backup_file_) + Pref.getString("last-saved-database-zip", "ERROR").replaceFirst("^.*/", ""));
+//                    builder.setNegativeButton(gs(R.string.no), (dialog, which) -> dialog.dismiss());
+//                    builder.setPositiveButton(gs(R.string.restore), (dialog, which) -> {
+//                        dialog.dismiss();
+//                        startActivity(new Intent(context, ImportDatabaseActivity.class).putExtra("importit", Pref.getString("last-saved-database-zip", "")).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+//                    });
+//                    dialog = builder.create();
+//                    dialog.show();
                 } else {
                     if (!Experience.gotData() && !QuickSettingsDialogs.isDialogShowing() && !notConnectedToG6Yet && JoH.ratelimit("start-sensor_prompt", 20)) {
                         // Show the start sensor prompt only if G6 is not selected or the G6 transmitter is synchronized.

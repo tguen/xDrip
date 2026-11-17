@@ -29,7 +29,6 @@ import android.widget.Toast;
 import com.bytehamster.lib.preferencesearch.SearchConfiguration;
 import com.bytehamster.lib.preferencesearch.SearchPreferenceResult;
 import com.bytehamster.lib.preferencesearch.SearchPreferenceResultListener;
-import com.eveningoutpost.dexdrip.BasePreferenceActivity;
 import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.WidgetUpdateService;
 import com.eveningoutpost.dexdrip.alert.Registry;
@@ -98,15 +97,13 @@ import static com.eveningoutpost.dexdrip.xdrip.gs;
  * href="http://developer.android.com/guide/topics/ui/settings.html">Settings
  * API Guide</a> for more information on developing a Settings UI.
  */
-public class Preferences extends BasePreferenceActivity implements SearchPreferenceResultListener {
-    private static final String TAG = "jamorham PREFS";
+public class Preferences extends PreferenceActivity implements SearchPreferenceResultListener {
+    private static final String TAG = "xdrip Prefs";
     private static byte[] staticKey;
     private volatile AllPrefsFragment preferenceFragment;
 
     private static Preference units_pref;
     private static String static_units;
-    private static Preference profile_insulin_sensitivity_default;
-    private static Preference profile_carb_ratio_default;
 
     private static AllPrefsFragment pFragment;
 

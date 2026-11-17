@@ -34,15 +34,7 @@ public class GenericTimestampRecord {
         return systemTime;
     }
 
-    public int getSystemTimeSeconds() {
-        return systemTimeSeconds;
-    }
-
     public Date getDisplayTime() {
         return displayTime;
     }
-    public long getDisplayTimeSeconds() {
-        return displayTime.getTime();
-    }
-
 }

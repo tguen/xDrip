@@ -153,10 +153,6 @@
             android:configChanges="orientation|screenSize"
             android:label="@string/sensor_table" />
         <activity
-            android:name=".ImportDatabaseActivity"
-            android:configChanges="orientation|screenSize"
-            android:label="@string/import_database" />
-        <activity
             android:name=".AddCalibration"
             android:configChanges="orientation|screenSize"
             android:label="@string/add_calibration" />
@@ -188,12 +184,6 @@
                 <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".utils.HeadsetStateReceiver">
-            <intent-filter>
-                <action android:name="android.bluetooth.headset.profile.action.CONNECTION_STATE_CHANGED" />
-                <action android:name="android.bluetooth.headset.profile.action.AUDIO_STATE_CHANGED" />
-            </intent-filter>
-        </receiver>
         <receiver android:name=".utils.DisconnectReceiver">
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
@@ -215,11 +205,6 @@
         <activity
             android:name=".tables.CalibrationDataTable"
             android:label="@string/calibration_data_table" />
-
-        <service
-            android:name=".importedlibraries.dexcom.SyncingService"
-            android:enabled="true"
-            android:exported="true" />
 
         <activity
             android:name=".stats.StatsActivity"
@@ -249,10 +234,6 @@
             android:name=".CalibrationGraph"
             android:configChanges="orientation|screenSize"
             android:label="@string/calibration_graph" />
-        <activity
-            android:name=".CalibrationCheckInActivity"
-            android:configChanges="orientation|screenSize"
-            android:label="@string/title_activity_calibration_check_in" />
 
         <service
             android:name=".services.Ob1G5CollectionService"
@@ -334,11 +315,6 @@
             android:exported="false"
             android:label="@string/title_activity_display_qrcode"
             android:noHistory="true" />
-        <activity
-            android:name=".utilitymodels.SaveLogs"
-            android:configChanges="orientation|screenSize"
-            android:label="@string/title_activity_save_logs"
-            android:noHistory="true"/>
         <activity android:name=".utils.AndroidBarcode" />
         <activity
             android:name=".utils.SdcardImportExport"
@@ -361,9 +337,6 @@
             android:name=".EventLogActivity"
             android:configChanges="orientation|screenSize"
             android:label="@string/title_activity_error" />
-        <activity
-            android:name=".ui.activities.SelectAudioDevice"
-            android:label="@string/select_device" />
         <activity
             android:name=".ui.activities.NumberWallPreview"
             android:exported="true"

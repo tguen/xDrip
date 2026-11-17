@@ -16,7 +16,6 @@ public class SensorRecord extends GenericTimestampRecord {
     private int rssi;
     private int OFFSET_UNFILTERED = 8;
     private int OFFSET_FILTERED = 12;
-    private int OFFSET_RSSI = 16;
 
     public SensorRecord(byte[] packet) {
         super(packet);
