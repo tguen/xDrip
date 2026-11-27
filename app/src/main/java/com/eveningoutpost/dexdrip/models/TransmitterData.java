@@ -10,8 +10,6 @@ import com.eveningoutpost.dexdrip.importedlibraries.usbserial.util.HexDump;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
-import com.eveningoutpost.dexdrip.utils.CheckBridgeBattery;
-import com.eveningoutpost.dexdrip.utils.DexCollectionType;
 import com.google.gson.annotations.Expose;
 
 import java.nio.ByteBuffer;
@@ -86,7 +84,7 @@ public class TransmitterData extends Model {
                     if (data.length > 2) {
                         try {
                             Pref.setInt("bridge_battery", Integer.parseInt(data[2]));
-                            CheckBridgeBattery.checkBridgeBattery();
+//                            CheckBridgeBattery.checkBridgeBattery();
                         } catch (Exception e) {
                             Log.e(TAG, "Got exception processing classic wixel or limitter battery value: " + e.toString());
                         }

@@ -534,7 +534,7 @@ public class BgReading extends Model {
     public void postProcess(final boolean quick) {
         injectNoise(true); // Add noise parameter for nightscout
         injectDisplayGlucose(BestGlucose.getDisplayGlucose()); // Add display glucose for nightscout
-        BgSendQueue.handleNewBgReading(this, "create", xdrip.getAppContext(), Home.get_follower(), quick);
+        BgSendQueue.handleNewBgReading(this, "create", xdrip.getAppContext(), quick);
     }
 
     public static BgReading createFromRawNoSave(Sensor sensor, Calibration calibration, double raw_data, double filtered_data, long timestamp) {
@@ -1191,7 +1191,7 @@ public class BgReading extends Model {
             //bgr.injectNoise(true); // Add noise parameter for nightscout
             //bgr.injectDisplayGlucose(BestGlucose.getDisplayGlucose()); // Add display glucose for nightscout
         }
-        BgSendQueue.handleNewBgReading(bgr, "create", xdrip.getAppContext(), Home.get_follower(), !recent); // pebble and widget and follower
+        BgSendQueue.handleNewBgReading(bgr, "create", xdrip.getAppContext(), !recent); // pebble and widget and follower
     }
 
     public static BgReading bgReadingInsertFromJson(String json, boolean do_notification) {
@@ -1226,7 +1226,7 @@ public class BgReading extends Model {
                     if (do_notification) {
                         Notifications.start(); // this may not be needed as it fires in handleNewBgReading
                         //xdrip.getAppContext().startService(new Intent(xdrip.getAppContext(), Notifications.class)); // alerts et al
-                        BgSendQueue.handleNewBgReading(bgr, "create", xdrip.getAppContext(), Home.get_follower()); // pebble and widget and follower
+                        BgSendQueue.handleNewBgReading(bgr, "create", xdrip.getAppContext()); // pebble and widget and follower
                     }
                 } else {
                     Log.d(TAG, "Ignoring duplicate bgr record due to timestamp: " + json);
@@ -1284,7 +1284,7 @@ public class BgReading extends Model {
                         // xdrip.getAppContext().startService(new Intent(xdrip.getAppContext(), Notifications.class)); // alerts et al
                         Notifications.start(); // this may not be needed as it is duplicated in handleNewBgReading
                     }
-                    BgSendQueue.handleNewBgReading(bgr, "create", xdrip.getAppContext(), false, !do_notification); // pebble and widget
+                    BgSendQueue.handleNewBgReading(bgr, "create", xdrip.getAppContext(), !do_notification); // pebble and widget
                 } else {
                     Log.d(TAG, "Ignoring duplicate bgr record due to timestamp: " + timestamp);
                 }

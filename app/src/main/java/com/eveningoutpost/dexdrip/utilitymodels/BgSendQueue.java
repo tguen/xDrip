@@ -25,11 +25,7 @@ public class BgSendQueue extends Model {
         handleNewBgReading(bgReading, operation_type, context, false);
     }
 
-    public static void handleNewBgReading(BgReading bgReading, String operation_type, Context context, boolean is_follower) {
-        handleNewBgReading(bgReading, operation_type, context, is_follower, false);
-    }
-
-    public static void handleNewBgReading(final BgReading bgReading, String operation_type, Context context, boolean is_follower, boolean quick) {
+    public static void handleNewBgReading(final BgReading bgReading, String operation_type, Context context, boolean quick) {
         if (bgReading == null) {
             UserError.Log.wtf("BgSendQueue", "handleNewBgReading called with null bgReading!");
             return;
@@ -59,7 +55,7 @@ public class BgSendQueue extends Model {
                 }
 
             if (!quick) {
-                NewDataObserver.newBgReading(bgReading, is_follower);
+                NewDataObserver.newBgReading(bgReading, false);
             }
         } finally {
             JoH.releaseWakeLock(wakeLock);

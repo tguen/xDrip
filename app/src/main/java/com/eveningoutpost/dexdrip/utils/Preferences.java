@@ -18,13 +18,26 @@ import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.preference.*;
+import android.preference.EditTextPreference;
+import android.preference.ListPreference;
+import android.preference.Preference;
+import android.preference.PreferenceActivity;
+import android.preference.PreferenceCategory;
+import android.preference.PreferenceFragment;
+import android.preference.PreferenceGroup;
+import android.preference.PreferenceManager;
+import android.preference.PreferenceScreen;
+import android.preference.RingtonePreference;
 import android.text.InputFilter;
 import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.BaseAdapter;
 import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
+import androidx.core.app.ActivityCompat;
 
 import com.bytehamster.lib.preferencesearch.SearchConfiguration;
 import com.bytehamster.lib.preferencesearch.SearchPreferenceResult;
@@ -46,7 +59,6 @@ import com.eveningoutpost.dexdrip.services.G5BaseService;
 import com.eveningoutpost.dexdrip.services.broadcastservice.BroadcastService;
 import com.eveningoutpost.dexdrip.ui.LockScreenWallPaper;
 import com.eveningoutpost.dexdrip.ui.dialog.GenericConfirmDialog;
-import com.eveningoutpost.dexdrip.utilitymodels.BgGraphBuilder;
 import com.eveningoutpost.dexdrip.utilitymodels.CollectionServiceStarter;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
 import com.eveningoutpost.dexdrip.utilitymodels.Inevitable;
@@ -70,9 +82,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.RequiresApi;
-import androidx.core.app.ActivityCompat;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.val;
@@ -690,70 +699,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
         }
     }
 
-    private static void bindPreferenceTitleAppendToIntegerValueFromLogSlider(Preference preference, NamedSliderProcessor ref, String name, boolean unitize) {
-
-        final Preference.OnPreferenceChangeListener listener = new Preference.OnPreferenceChangeListener() {
-            @Override
-            public boolean onPreferenceChange(Preference preference, Object value) {
-
-                boolean do_update = false;
-                // detect not first run
-                if (preference.getTitle().toString().contains("(")) {
-                    do_update = true;
-                }
-                final int result = ref.interpolate(name, (int)value);
-
-                preference.setTitle(preference.getTitle().toString().replaceAll("  \\([a-z0-9A-Z \\.]+\\)$", "") + "  (" + (unitize ? BgGraphBuilder.unitized_string_static_no_interpretation_short(result) : result) + ")");
-                if (do_update) {
-                    preference.getEditor().putInt(preference.getKey(), (int) value).apply(); // update prefs now
-                }
-                return true;
-            }
-        };
-
-        try {
-            preference.setOnPreferenceChangeListener(listener);
-            listener.onPreferenceChange(preference,
-                    PreferenceManager
-                            .getDefaultSharedPreferences(preference.getContext())
-                            .getInt(preference.getKey(), 0));
-        } catch (Exception e) {
-            Log.e(TAG, "Got exception binding preference title: " + e.toString());
-        }
-    }
-
-    private static void bindPreferenceSummaryAppendToIntegerValueFromLogSlider(Preference preference, NamedSliderProcessor ref, String name, boolean unitize) {
-
-        final Preference.OnPreferenceChangeListener listener = new Preference.OnPreferenceChangeListener() {
-            @Override
-            public boolean onPreferenceChange(Preference preference, Object value) {
-
-                boolean do_update = false;
-                // detect not first run
-                if (preference.getSummary().toString().contains("(")) {
-                    do_update = true;
-                }
-                final int result = ref.interpolate(name, (int)value);
-
-                preference.setSummary(preference.getSummary().toString().replaceAll("  \\([a-z0-9A-Z \\.]+\\)$", "") + "  (" + (unitize ? BgGraphBuilder.unitized_string_static_no_interpretation_short(result) : result) + ")");
-                if (do_update) {
-                    preference.getEditor().putInt(preference.getKey(), (int) value).apply(); // update prefs now
-                }
-                return true;
-            }
-        };
-
-        try {
-            preference.setOnPreferenceChangeListener(listener);
-            listener.onPreferenceChange(preference,
-                    PreferenceManager
-                            .getDefaultSharedPreferences(preference.getContext())
-                            .getInt(preference.getKey(), 0));
-        } catch (Exception e) {
-            Log.e(TAG, "Got exception binding preference summary: " + e.toString());
-        }
-    }
-
 
     private static void bindPreferenceSummaryToValueAndEnsureNumeric(Preference preference) {
         preference.setOnPreferenceChangeListener(sBindNumericPreferenceSummaryToValueListener);
@@ -1199,21 +1144,20 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
 
         private void bindWidgetUpdater() {
             findPreference("widget_range_lines").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("extra_status_line").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("widget_status_line").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("status_line_calibration_long").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("status_line_calibration_short").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("status_line_avg").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("status_line_a1c_dcct").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("status_line_a1c_ifcc").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("status_line_in").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("status_line_high").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("status_line_low").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("extra_status_line").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("status_line_capture_percentage").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("status_line_realtime_capture_percentage").setOnPreferenceChangeListener(new WidgetListener());
-            findPreference("extra_status_stats_24h").setOnPreferenceChangeListener(new WidgetListener());
-
+//            findPreference("extra_status_line").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("widget_status_line").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("status_line_calibration_long").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("status_line_calibration_short").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("status_line_avg").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("status_line_a1c_dcct").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("status_line_a1c_ifcc").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("status_line_in").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("status_line_high").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("status_line_low").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("extra_status_line").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("status_line_capture_percentage").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("status_line_realtime_capture_percentage").setOnPreferenceChangeListener(new WidgetListener());
+//            findPreference("extra_status_stats_24h").setOnPreferenceChangeListener(new WidgetListener());
         }
 
         private static void recursive_notify_all_preference_screens(PreferenceGroup preferenceGroup) {

@@ -33,7 +33,6 @@ import com.eveningoutpost.dexdrip.utilitymodels.AlertPlayer;
 import com.eveningoutpost.dexdrip.utilitymodels.BgGraphBuilder;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
-import com.eveningoutpost.dexdrip.utils.PowerStateReceiver;
 import com.eveningoutpost.dexdrip.xdrip;
 
 import java.util.HashMap;
@@ -443,7 +442,7 @@ public class BroadcastService extends Service {
 
         Bundle bundle = new Bundle();
         bundle.putBoolean("doMgdl", (prefs.getString("units", "mgdl").equals("mgdl")));
-        bundle.putInt("phoneBattery", PowerStateReceiver.getBatteryLevel(xdrip.getAppContext()));
+//        bundle.putInt("phoneBattery", PowerStateReceiver.getBatteryLevel(xdrip.getAppContext()));
 
         BestGlucose.DisplayGlucose dg = BestGlucose.getDisplayGlucose();
         BgReading bgReading = BgReading.last();

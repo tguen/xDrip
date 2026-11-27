@@ -5,6 +5,9 @@ package com.eveningoutpost.dexdrip;
  * <p>
  * Multi-page plugin style status entry lists
  */
+
+import static com.eveningoutpost.dexdrip.utils.DexCollectionType.DexcomG5;
+
 import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -15,7 +18,6 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -25,29 +27,26 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentStatePagerAdapter;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+import androidx.viewpager.widget.ViewPager;
+
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.services.Ob1G5CollectionService;
-import com.eveningoutpost.dexdrip.ui.helpers.FloatingLocaleActivityWithScreenshot;
 import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;
 import com.eveningoutpost.dexdrip.utilitymodels.StatusItem;
+import com.eveningoutpost.dexdrip.utils.ActivityWithMenu;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentStatePagerAdapter;
-import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-import androidx.viewpager.widget.ViewPager;
-import lombok.val;
 
-import static com.eveningoutpost.dexdrip.utils.DexCollectionType.DexcomG5;
-
-
-public class MegaStatus extends FloatingLocaleActivityWithScreenshot {
+public class MegaStatus extends ActivityWithMenu {
 
 
     private static Activity mActivity;
@@ -260,32 +259,11 @@ public class MegaStatus extends FloatingLocaleActivityWithScreenshot {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         // Inflate the menu; this adds items to the action bar if it is present.
-        if (FloatingLocaleActivityWithScreenshot.localeString == null) {
+//        if (FloatingLocaleActivityWithScreenshot.localeString == null) {
             // only if we are not forced to a locale
             getMenuInflater().inflate(R.menu.menu_mega_status, menu);
-        }
+//        }
         return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        // Handle action bar item clicks here. The action bar will
-        // automatically handle clicks on the Home/Up button, so long
-        // as you specify a parent activity in AndroidManifest.xml.
-        int id = item.getItemId();
-
-        //noinspection SimplifiableIfStatement
-        if (id == R.id.action_screenshot) {
-            val lang = "en"; // force in this language
-            val intent = JoH.getStartActivityIntent(MegaStatus.class);
-            intent.putExtra(FORCE_ACTIVITY_LANGUAGE,lang);
-            intent.putExtra(SCREENSHOT_AND_EXIT, true);
-            FloatingLocaleActivityWithScreenshot.localeString = lang;
-            xdrip.getAppContext().startActivity(intent);
-            return true;
-        }
-
-        return super.onOptionsItemSelected(item);
     }
 
     private void startupInfo() {

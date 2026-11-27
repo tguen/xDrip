@@ -31,8 +31,6 @@ import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.processing.SmootherFactory;
 import com.eveningoutpost.dexdrip.store.FastStore;
 import com.eveningoutpost.dexdrip.store.KeyStore;
-import com.eveningoutpost.dexdrip.ui.classifier.NoteClassifier;
-import com.eveningoutpost.dexdrip.ui.dialog.DoseAdjustDialog;
 import com.eveningoutpost.dexdrip.ui.helpers.BitmapLoader;
 import com.eveningoutpost.dexdrip.ui.helpers.ColorUtil;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
@@ -1347,6 +1345,7 @@ public class BgGraphBuilder {
                             }
                         }
 
+                        /*
                         if (treatment.noteOnly()) {
                             final HPointValue pv = NoteClassifier.noteToPointValue(treatment.notes);
                             if (pv != null) {
@@ -1366,7 +1365,7 @@ public class BgGraphBuilder {
                                 continue;
                             }
                         }
-
+                        */
 
                         double height = 6 * bgScale;
                         if (treatment.insulin > 0)
@@ -2037,8 +2036,8 @@ public class BgGraphBuilder {
                     Home.snackBar(R.string.blood_test, message, mBtOnClickListener, callerActivity);
                     break;
                 case PointValueExtended.AdjustableDose:
-                    Home.snackBar(R.string.Dose, message,
-                            v -> DoseAdjustDialog.show(callerActivity, fuuid), callerActivity);
+//                    Home.snackBar(R.string.Dose, message,
+//                            v -> DoseAdjustDialog.show(callerActivity, fuuid), callerActivity);
                     break;
                 default:
                     final View.OnClickListener mOnClickListener = new View.OnClickListener() {

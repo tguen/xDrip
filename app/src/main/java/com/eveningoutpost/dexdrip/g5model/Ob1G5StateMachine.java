@@ -27,7 +27,6 @@ import com.eveningoutpost.dexdrip.utilitymodels.Notifications;
 import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
-import com.eveningoutpost.dexdrip.utils.PowerStateReceiver;
 import com.eveningoutpost.dexdrip.xdrip;
 import com.google.gson.reflect.TypeToken;
 import com.polidea.rxandroidble2.RxBleConnection;
@@ -1827,7 +1826,7 @@ public class Ob1G5StateMachine {
         if ((batteryInfoRxMessage.voltagea < old_level) || (old_level == 0)) {
             if (batteryInfoRxMessage.voltagea < LOW_BATTERY_WARNING_LEVEL) {
                 if (JoH.pratelimit("g5-low-battery-warning", 40000)) {
-                    final boolean loud = !PowerStateReceiver.is_power_connected();
+                    final boolean loud = true; //!PowerStateReceiver.is_power_connected();
                     final boolean silent = false;
                     boolean sound_vibrate = loud;
                     if (getBestCollectorHardwareName().equals("G7")) {

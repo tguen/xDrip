@@ -14,7 +14,6 @@ import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utilitymodels.SettingsValidation;
-import com.eveningoutpost.dexdrip.utils.DatabaseUtil;
 import com.eveningoutpost.dexdrip.xdrip;
 
 
@@ -51,15 +50,6 @@ public class DailyIntentService extends IntentService {
             if (JoH.pratelimit("daily-intent-service", 60000)) {
                 Log.i(TAG, "DailyIntentService onHandleIntent Starting");
                 Long start = JoH.tsl();
-
-                // @TecMunky -- save database before pruning - allows daily capture of database
-                if (Pref.getBooleanDefaultFalse("save_db_ondemand")) {
-                    try {
-                        String export = DatabaseUtil.saveSql(xdrip.getAppContext(), "daily");
-                    } catch (Exception e) {
-                        Log.e(TAG, "DailyIntentService exception on Daily Save Database - ", e);
-                    }
-                }
 
                 // prune old database records
                 try {
