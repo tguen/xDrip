@@ -10,33 +10,6 @@
         <item>DexcomG5</item>
     </string-array>
 
-     <string-array name="EnableStreamingMethods">
-        <item>@string/enable_streaming_always_allow</item>
-        <item>@string/enable_streaming_ask_each_time</item>
-        <item>@string/enable_streaming_never</item>
-    </string-array>
-
-    <string-array name="EnableStreamingValues">
-        <item>enable_streaming_always</item>
-        <item>enable_streaming_ask</item>
-        <item>enable_streaming_never</item>
-    </string-array>
-
-    <string-array name="TreatmentCalibrationChoice">
-        <item>auto</item>
-        <item>ask</item>
-        <item>never</item>
-        <item>always</item>
-    </string-array>
-
-    <string-array name="TreatmentCalibrationChoiceDetail">
-        <item>Automatic mode (best)</item>
-        <item>Ask me every time</item>
-        <item>Never use them</item>
-        <item>Always use them</item>
-    </string-array>
-
-
     <string-array name="bgUnitEntries">
         <item>mg/dL</item>
         <item>mmol/L</item>
@@ -82,12 +55,6 @@
         <item>@string/default_xdrip_sound</item>
     </string-array>
 
-    <string-array name="reminderAlertType">
-        <item>@string/android_ringtone_alarm</item>
-        <item>@string/custom_audio_file</item>
-        <item>@string/default_xdrip_reminder_sound</item>
-    </string-array>
-
 <!--    TODO abstract noise values to single source -->
     <string-array name="NoiseLevelBlock">
         <item>Send even Extremely noisy signals</item>
@@ -100,20 +67,6 @@
         <item>200</item>
         <item>60</item>
         <item>10</item>
-    </string-array>
-
-
-    <string-array name="TrendArrows">
-        <item>Jam Expressive Arrow 1</item>
-        <item>Jam Simple White Arrow 1</item>
-        <item>Jam Simple Color Arrow 1</item>
-        <item>Candy Cane</item>
-    </string-array>
-    <string-array name="TrendArrowValues">
-        <item>JamTrendArrowImpl</item>
-        <item>JamTrendArrow2Impl</item>
-        <item>JamTrendArrow2bImpl</item>
-        <item>JamTrendArrow3Impl</item>
     </string-array>
 
     <string-array name="AudioFocus">
