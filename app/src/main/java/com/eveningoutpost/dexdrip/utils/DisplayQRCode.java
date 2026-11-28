@@ -1,43 +1,29 @@
 package com.eveningoutpost.dexdrip.utils;
 
-import static com.eveningoutpost.dexdrip.models.JoH.base64decodeBytes;
-import static com.eveningoutpost.dexdrip.ui.helpers.BitmapUtil.getScreenHeight;
-import static com.eveningoutpost.dexdrip.ui.helpers.BitmapUtil.getScreenWidth;
-import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.createQRCodeBitmap;
-import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.createQRCodeFromString;
-import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.qrmarker;
-import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.qrmarker2;
-import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.serializeBinaryPrefsMap;
-
 import android.content.Intent;
 import android.content.SharedPreferences;
-
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.databinding.ObservableBoolean;
-import androidx.databinding.ObservableField;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
-import androidx.preference.PreferenceManager;
 import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 
-import com.eveningoutpost.dexdrip.models.JoH;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.databinding.ObservableBoolean;
+import androidx.databinding.ObservableField;
+import androidx.preference.PreferenceManager;
+
 import com.eveningoutpost.dexdrip.R;
+import com.eveningoutpost.dexdrip.databinding.ActivityDisplayQrcodeBinding;
+import com.eveningoutpost.dexdrip.models.JoH;
+import com.eveningoutpost.dexdrip.utilitymodels.OkHttpWrapper;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utilitymodels.PrefsViewImpl;
-import com.eveningoutpost.dexdrip.databinding.ActivityDisplayQrcodeBinding;
 import com.eveningoutpost.dexdrip.xdrip;
 import com.google.zxing.WriterException;
-import com.eveningoutpost.dexdrip.utilitymodels.OkHttpWrapper;
-import okhttp3.FormBody;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okhttp3.Response;
 
 import org.json.JSONObject;
 
@@ -48,6 +34,20 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import lombok.val;
+import okhttp3.FormBody;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+
+import static com.eveningoutpost.dexdrip.models.JoH.base64decodeBytes;
+import static com.eveningoutpost.dexdrip.ui.helpers.BitmapUtil.getScreenHeight;
+import static com.eveningoutpost.dexdrip.ui.helpers.BitmapUtil.getScreenWidth;
+import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.createQRCodeBitmap;
+import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.createQRCodeFromString;
+import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.qrmarker;
+import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.qrmarker2;
+import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.serializeBinaryPrefsMap;
 
 public class DisplayQRCode extends AppCompatActivity {
 
@@ -88,17 +88,8 @@ public class DisplayQRCode extends AppCompatActivity {
             final String action = intent.getAction();
             if (action != null) {
                 switch (action) {
-                    case "xdrip_plus_desert_sync_qr":
-                        desertSyncSettings(null);
-                        break;
                     case "xdrip_plus_keks_qr":
                         showGKey(null);
-                        break;
-                    case "xdrip_nightlite_qr":
-                        showNsLiteQr();
-                        break;
-                    case "xdrip_nightscout_qr":
-                        showNsQr();
                         break;
                 }
             }
@@ -112,20 +103,15 @@ public class DisplayQRCode extends AppCompatActivity {
     }
 
     public synchronized void xdripPlusSyncSettings(View view) {
-        prefsMap.put("custom_sync_key", prefs.getString("custom_sync_key", ""));
-        prefsMap.put("use_custom_sync_key", Boolean.toString(prefs.getBoolean("use_custom_sync_key", false)));
         showQRCode();
     }
 
     public synchronized void connectionSettings(View view) {
         prefsMap.clear();
-        prefsMap.put("wifi_recievers_addresses", prefs.getString("wifi_recievers_addresses", ""));
-        prefsMap.put("dex_collection_method", prefs.getString("dex_collection_method", "BluetoothWixel"));
+        prefsMap.put("dex_collection_method", prefs.getString("dex_collection_method", ""));
         prefsMap.put("highValue", prefs.getString("highValue", "170"));
         prefsMap.put("lowValue", prefs.getString("lowValue", "70"));
         prefsMap.put("units", prefs.getString("units", "mgdl"));
-        prefsMap.put("custom_sync_key", prefs.getString("custom_sync_key", ""));
-        prefsMap.put("use_custom_sync_key", Boolean.toString(prefs.getBoolean("use_custom_sync_key", false)));
         showQRCode();
     }
 
@@ -137,9 +123,6 @@ public class DisplayQRCode extends AppCompatActivity {
         prefsMap.put("calibration_notifications", Boolean.toString(prefs.getBoolean("calibration_notifications", true)));
         // need to support alert profiles
         showQRCode();
-    }
-
-    public synchronized void desertSyncSettings(View view) {
     }
 
 
@@ -316,12 +299,6 @@ public class DisplayQRCode extends AppCompatActivity {
         } catch (WriterException e) {
             Log.e(TAG, "ERROR: " + e);
         }
-    }
-
-    private void showNsQr() {
-    }
-
-    private void showNsLiteQr() {
     }
 
     private void showQRString(String str, String hint) {

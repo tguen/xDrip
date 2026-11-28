@@ -36,7 +36,6 @@ import android.widget.BaseAdapter;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.RequiresApi;
 import androidx.core.app.ActivityCompat;
 
 import com.bytehamster.lib.preferencesearch.SearchConfiguration;
@@ -45,7 +44,6 @@ import com.bytehamster.lib.preferencesearch.SearchPreferenceResultListener;
 import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.WidgetUpdateService;
 import com.eveningoutpost.dexdrip.alert.Registry;
-import com.eveningoutpost.dexdrip.calibrations.PluggableCalibration;
 import com.eveningoutpost.dexdrip.cgm.dex.TxIdHelper;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.Profile;
@@ -55,7 +53,6 @@ import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.models.UserNotification;
 import com.eveningoutpost.dexdrip.profileeditor.ProfileEditor;
 import com.eveningoutpost.dexdrip.receiver.InfoContentProvider;
-import com.eveningoutpost.dexdrip.services.G5BaseService;
 import com.eveningoutpost.dexdrip.services.broadcastservice.BroadcastService;
 import com.eveningoutpost.dexdrip.ui.LockScreenWallPaper;
 import com.eveningoutpost.dexdrip.ui.dialog.GenericConfirmDialog;
@@ -91,7 +88,6 @@ import static com.eveningoutpost.dexdrip.models.JoH.showNotification;
 import static com.eveningoutpost.dexdrip.models.JoH.tolerantParseDouble;
 import static com.eveningoutpost.dexdrip.services.Ob1G5CollectionService.clearDataWhenTransmitterIdEntered;
 import static com.eveningoutpost.dexdrip.utilitymodels.Constants.OUT_OF_RANGE_GLUCOSE_ENTRY_ID;
-import static com.eveningoutpost.dexdrip.utils.DexCollectionType.getBestCollectorHardwareName;
 import static com.eveningoutpost.dexdrip.xdrip.gs;
 
 
@@ -108,7 +104,6 @@ import static com.eveningoutpost.dexdrip.xdrip.gs;
  */
 public class Preferences extends PreferenceActivity implements SearchPreferenceResultListener {
     private static final String TAG = "xdrip Prefs";
-    private static byte[] staticKey;
     private volatile AllPrefsFragment preferenceFragment;
 
     private static Preference units_pref;
@@ -160,7 +155,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
         return results;
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.O)
     @Override
     public void onSearchResultClicked(@NonNull SearchPreferenceResult searchPreferenceResult) {
         try {
@@ -169,33 +163,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
         } catch (RuntimeException e) {
             Log.wtf(TAG, "Got error trying to highlight search results: " + e);
             JoH.static_toast_long("" + e);
-        }
-    }
-
-
-    public interface OnServiceTaskCompleted {
-        void onTaskCompleted(byte[] result);
-    }
-
-    public class ServiceCallback implements OnServiceTaskCompleted {
-        @Override
-        public void onTaskCompleted(byte[] result) {
-            if (result.length > 0) {
-                if ((staticKey == null) || (staticKey.length != 16)) {
-                    toast("Error processing security key");
-                } else {
-                    byte[] plainbytes = JoH.decompressBytesToBytes(CipherUtils.decryptBytes(result, staticKey));
-                    staticKey = null;
-                    Log.d(TAG, "Plain bytes size: " + plainbytes.length);
-                    if (plainbytes.length > 0) {
-                        SdcardImportExport.storePreferencesFromBytes(plainbytes, getApplicationContext());
-                    } else {
-                        toast("Error processing data - empty");
-                    }
-                }
-            } else {
-                toast("Error processing settings - no data - try again?");
-            }
         }
     }
 
@@ -263,16 +230,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
             sb.append("\n");
         }
         return sb.toString();
-    }
-
-
-    public static Boolean getBooleanPreferenceViaContextWithoutException(Context context, String key, Boolean defaultValue) {
-        try {
-            return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(key, defaultValue);
-
-        } catch (ClassCastException ex) {
-            return defaultValue;
-        }
     }
 
 
@@ -448,7 +405,7 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
 
     @Override
     public void onBuildHeaders(List<Header> target) {
-        loadHeadersFromResource(R.xml.pref_headers, target);
+//        loadHeadersFromResource(R.xml.pref_headers, target);
     }
 
     @Override
@@ -556,30 +513,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
             return false; // Reject input if not numeric
         }
     };
-    private static Preference.OnPreferenceChangeListener sBindPreferenceTitleAppendToValueListenerUpdateChannel = new Preference.OnPreferenceChangeListener() {
-        @Override
-        public boolean onPreferenceChange(Preference preference, Object value) {
-            return true;
-        }
-    };
-
-    private static Preference.OnPreferenceChangeListener sBindPreferenceTitleAppendToIntegerValueListener = new Preference.OnPreferenceChangeListener() {
-        @Override
-        public boolean onPreferenceChange(Preference preference, Object value) {
-
-            boolean do_update = false;
-            // detect not first run
-            if (preference.getTitle().toString().contains("(")) {
-                do_update = true;
-            }
-
-            preference.setTitle(preference.getTitle().toString().replaceAll("  \\([a-z0-9A-Z]+\\)$", "") + "  (" + value.toString() + ")");
-            if (do_update) {
-                preference.getEditor().putInt(preference.getKey(), (int)value).apply(); // update prefs now
-            }
-            return true;
-        }
-    };
 
     private static Preference.OnPreferenceChangeListener sBindPreferenceTitleAppendToStringValueListener = new Preference.OnPreferenceChangeListener() {
         @Override
@@ -599,44 +532,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
         }
     };
 
-    private static Preference.OnPreferenceChangeListener sBindPreferenceTitleAppendToMacValueListener = new Preference.OnPreferenceChangeListener() {
-        @Override
-        public boolean onPreferenceChange(Preference preference, Object value) {
-
-            boolean do_update = false;
-            // detect not first run
-            if (preference.getTitle().toString().contains("(")) {
-                do_update = true;
-            }
-            String title =  preference.getTitle().toString().replaceAll("  \\([a-z0-9A-Z.:]+\\)$", "");
-            if (!value.toString().isEmpty())
-                title = title + "  (" + value.toString() + ")";
-            preference.setTitle(title);
-            if (do_update) {
-                preference.getEditor().putString(preference.getKey(), (String) value).apply(); // update prefs now
-            }
-            return true;
-        }
-    };
-
-
-
-    private static String format_carb_ratio(String oldValue, String newValue) {
-        return oldValue.replaceAll(" \\(.*\\)$", "") + "  (" + newValue + "g per Unit)";
-    }
-
-    private static String format_carb_absorption_rate(String oldValue, String newValue) {
-        return oldValue.replaceAll(" \\(.*\\)$", "") + "  (" + newValue + "g per hour)";
-    }
-
-    private static String format_insulin_sensitivity(String oldValue, String newValue) {
-        try {
-            return oldValue.replaceAll("  \\(.*\\)$", "") + "  (" + newValue + " " + static_units + " per U)";
-        } catch (Exception e) {
-            return "ERROR - Invalid number";
-        }
-    }
-
 
     private static void bindPreferenceSummaryToValue(Preference preference) {
         try {
@@ -650,18 +545,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
         }
     }
 
-    private static void bindPreferenceTitleAppendToValueUpdateChannel(Preference preference) {
-        try {
-            preference.setOnPreferenceChangeListener(sBindPreferenceTitleAppendToValueListenerUpdateChannel);
-            sBindPreferenceTitleAppendToValueListenerUpdateChannel.onPreferenceChange(preference,
-                    PreferenceManager
-                            .getDefaultSharedPreferences(preference.getContext())
-                            .getString(preference.getKey(), ""));
-        } catch (Exception e) {
-            Log.e(TAG, "Got exception binding preference title: " + e.toString());
-        }
-    }
-
     private static void bindPreferenceTitleAppendToStringValue(Preference preference) {
         try {
             preference.setOnPreferenceChangeListener(sBindPreferenceTitleAppendToStringValueListener);
@@ -669,31 +552,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
                     PreferenceManager
                             .getDefaultSharedPreferences(preference.getContext())
                             .getString(preference.getKey(), ""));
-        } catch (Exception e) {
-            Log.e(TAG, "Got exception binding preference title: " + e.toString());
-        }
-    }
-
-    private static void bindPreferenceTitleAppendToMacValue(Preference preference) {
-        try {
-            preference.setOnPreferenceChangeListener(sBindPreferenceTitleAppendToMacValueListener);
-            sBindPreferenceTitleAppendToMacValueListener.onPreferenceChange(preference,
-                    PreferenceManager
-                            .getDefaultSharedPreferences(preference.getContext())
-                            .getString(preference.getKey(), ""));
-        } catch (Exception e) {
-            Log.e(TAG, "Got exception binding preference title: " + e.toString());
-        }
-    }
-
-
-    private static void bindPreferenceTitleAppendToIntegerValue(Preference preference) {
-        try {
-            preference.setOnPreferenceChangeListener(sBindPreferenceTitleAppendToIntegerValueListener);
-            sBindPreferenceTitleAppendToIntegerValueListener.onPreferenceChange(preference,
-                    PreferenceManager
-                            .getDefaultSharedPreferences(preference.getContext())
-                            .getInt(preference.getKey(), 0));
         } catch (Exception e) {
             Log.e(TAG, "Got exception binding preference title: " + e.toString());
         }
@@ -806,7 +664,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
         }
 
 
-
         @SuppressLint("ApplySharedPref")
         @Override
         public void onCreate(Bundle savedInstanceState) {
@@ -814,7 +671,7 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
             this.prefs = PreferenceManager.getDefaultSharedPreferences(getActivity());
 
             static_units = this.prefs.getString("units", "mgdl");
-            addPreferencesFromResource(R.xml.pref_license);
+//            addPreferencesFromResource(R.xml.pref_license);
             addPreferencesFromResource(R.xml.pref_general);
             bindPreferenceSummaryToValueAndEnsureNumeric(findPreference("highValue"));
             bindPreferenceSummaryToValueAndEnsureNumeric(findPreference("lowValue"));
@@ -846,18 +703,10 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
             bindPreferenceSummaryToValue(findPreference("persistent_high_threshold_mins"));
             bindPreferenceSummaryToValue(findPreference("persistent_high_repeat_mins"));
 
-            // this gets cached in a static final field at the moment so needs hard reset
-            findPreference("g5-battery-warning-level").setOnPreferenceChangeListener((preference, newValue) -> {
-                prefs.edit().putString("g5-battery-warning-level", (String) newValue).commit();
-                G5BaseService.resetTransmitterBatteryStatus();
-                SdcardImportExport.hardReset();
-                return true;
-            });
-
 
             final Preference collectionMethod = findPreference("dex_collection_method");
 
-            final ListPreference currentCalibrationPlugin = (ListPreference)findPreference("current_calibration_plugin");
+//            final ListPreference currentCalibrationPlugin = (ListPreference)findPreference("current_calibration_plugin");
             final PreferenceCategory collectionCategory = (PreferenceCategory) findPreference("collection_category");
 
             final EditTextPreference transmitterId = (EditTextPreference) findPreference("dex_txid");
@@ -949,6 +798,7 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
 
             bindPreferenceSummaryToValue(findPreference("low_predict_alarm_level"));
 
+            /*
             if (getBestCollectorHardwareName().equals("G7")) { // Remove battery options, from G5/G6/Dex1/G7 Debug Settings, if we are using G7 or One+
                 try {
                     PreferenceScreen screen = (PreferenceScreen) findPreference("xdrip_plus_g5_extra_settings");
@@ -958,6 +808,7 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
                     UserError.Log.wtf(TAG, "Failed to remove G7 battery options");
                 }
             }
+            */
 
             try {
                 findPreference("ongoing_notification_aodchipstyle").setOnPreferenceChangeListener((preference, newValue) -> {
@@ -979,6 +830,7 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
                 }
             }
 
+            /*
                 // populate the list
                 PluggableCalibration.setListPreferenceData(currentCalibrationPlugin);
 
@@ -991,6 +843,7 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
                         return true;
                     }
                 });
+            */
 
             try {
                 findPreference("calibration_notifications").setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
@@ -1247,8 +1100,8 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
 
             final Double highVal = Double.parseDouble(preferences.getString("highValue", "0"));
             final Double lowVal = Double.parseDouble(preferences.getString("lowValue", "0"));
-            final Double default_insulin_sensitivity = Double.parseDouble(preferences.getString("profile_insulin_sensitivity_default", "54"));
-            final Double default_target_glucose = Double.parseDouble(preferences.getString("plus_target_range", "100"));
+//            final Double default_insulin_sensitivity = Double.parseDouble(preferences.getString("profile_insulin_sensitivity_default", "54"));
+//            final Double default_target_glucose = Double.parseDouble(preferences.getString("plus_target_range", "100"));
             final Double persistent_high_Val = Double.parseDouble(preferences.getString("persistent_high_threshold", "0"));
             final Double forecast_low_Val = Double.parseDouble(preferences.getString("forecast_low_threshold", "0"));
 
@@ -1258,8 +1111,8 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
                 if (highVal < 36) {
                     ProfileEditor.convertData(Constants.MMOLL_TO_MGDL);
                     preferences.edit().putString("highValue", Long.toString(Math.round(highVal * Constants.MMOLL_TO_MGDL))).apply();
-                    preferences.edit().putString("profile_insulin_sensitivity_default", Long.toString(Math.round(default_insulin_sensitivity * Constants.MMOLL_TO_MGDL))).apply();
-                    preferences.edit().putString("plus_target_range", Long.toString(Math.round(default_target_glucose * Constants.MMOLL_TO_MGDL))).apply();
+//                    preferences.edit().putString("profile_insulin_sensitivity_default", Long.toString(Math.round(default_insulin_sensitivity * Constants.MMOLL_TO_MGDL))).apply();
+//                    preferences.edit().putString("plus_target_range", Long.toString(Math.round(default_target_glucose * Constants.MMOLL_TO_MGDL))).apply();
                     Profile.invalidateProfile();
                 }
                 if (persistent_high_Val < 36) {
@@ -1275,8 +1128,8 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
                 if (lowVal < 36) {
                     ProfileEditor.convertData(Constants.MMOLL_TO_MGDL);
                     preferences.edit().putString("lowValue", Long.toString(Math.round(lowVal * Constants.MMOLL_TO_MGDL))).apply();
-                    preferences.edit().putString("profile_insulin_sensitivity_default", Long.toString(Math.round(default_insulin_sensitivity * Constants.MMOLL_TO_MGDL))).apply();
-                    preferences.edit().putString("plus_target_range", Long.toString(Math.round(default_target_glucose * Constants.MMOLL_TO_MGDL))).apply();
+//                    preferences.edit().putString("profile_insulin_sensitivity_default", Long.toString(Math.round(default_insulin_sensitivity * Constants.MMOLL_TO_MGDL))).apply();
+//                    preferences.edit().putString("plus_target_range", Long.toString(Math.round(default_target_glucose * Constants.MMOLL_TO_MGDL))).apply();
                     Profile.invalidateProfile();
                 }
 
@@ -1284,8 +1137,8 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
                 if (highVal > 35) {
                     ProfileEditor.convertData(Constants.MGDL_TO_MMOLL);
                     preferences.edit().putString("highValue", JoH.qs(highVal * Constants.MGDL_TO_MMOLL, 1)).apply();
-                    preferences.edit().putString("profile_insulin_sensitivity_default", JoH.qs(default_insulin_sensitivity * Constants.MGDL_TO_MMOLL, 2)).apply();
-                    preferences.edit().putString("plus_target_range", JoH.qs(default_target_glucose * Constants.MGDL_TO_MMOLL,1)).apply();
+//                    preferences.edit().putString("profile_insulin_sensitivity_default", JoH.qs(default_insulin_sensitivity * Constants.MGDL_TO_MMOLL, 2)).apply();
+//                    preferences.edit().putString("plus_target_range", JoH.qs(default_target_glucose * Constants.MGDL_TO_MMOLL,1)).apply();
                     Profile.invalidateProfile();
                 }
                 if (persistent_high_Val > 35) {
@@ -1301,8 +1154,8 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
                 if (lowVal > 35) {
                     ProfileEditor.convertData(Constants.MGDL_TO_MMOLL);
                     preferences.edit().putString("lowValue", JoH.qs(lowVal * Constants.MGDL_TO_MMOLL, 1)).apply();
-                    preferences.edit().putString("profile_insulin_sensitivity_default", JoH.qs(default_insulin_sensitivity * Constants.MGDL_TO_MMOLL, 2)).apply();
-                    preferences.edit().putString("plus_target_range", JoH.qs(default_target_glucose * Constants.MGDL_TO_MMOLL,1)).apply();
+//                    preferences.edit().putString("profile_insulin_sensitivity_default", JoH.qs(default_insulin_sensitivity * Constants.MGDL_TO_MMOLL, 2)).apply();
+//                    preferences.edit().putString("plus_target_range", JoH.qs(default_target_glucose * Constants.MGDL_TO_MMOLL,1)).apply();
                     Profile.invalidateProfile();
                 }
             }

@@ -5,17 +5,18 @@ import android.content.SharedPreferences;
 import android.provider.BaseColumns;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.preference.PreferenceManager;
+
 import com.activeandroid.ActiveAndroid;
 import com.activeandroid.Model;
 import com.activeandroid.annotation.Column;
 import com.activeandroid.annotation.Table;
-import com.activeandroid.query.Delete;
 import com.activeandroid.query.Select;
 import com.eveningoutpost.dexdrip.Home;
 import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.calibrations.CalibrationAbstract;
 import com.eveningoutpost.dexdrip.calibrations.NativeCalibrationPipe;
-import com.eveningoutpost.dexdrip.calibrations.PluggableCalibration;
 import com.eveningoutpost.dexdrip.importedlibraries.dexcom.records.CalRecord;
 import com.eveningoutpost.dexdrip.importedlibraries.dexcom.records.CalSubrecord;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
@@ -34,10 +35,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
-import androidx.annotation.NonNull;
-import androidx.preference.PreferenceManager;
-
-import static com.eveningoutpost.dexdrip.calibrations.PluggableCalibration.newFingerStickData;
 import static com.eveningoutpost.dexdrip.models.BgReading.isDataSuitableForDoubleCalibration;
 import static com.eveningoutpost.dexdrip.utils.DexCollectionType.getBestCollectorHardwareName;
 
@@ -315,7 +312,7 @@ public class Calibration extends Model {
             calibration.save();
             JoH.clearCache();
             calculate_w_l_s();
-            newFingerStickData();
+//            newFingerStickData();
         }
         JoH.clearCache();
         if (!Ob1G5CollectionService.usingNativeMode()) {
@@ -386,7 +383,7 @@ public class Calibration extends Model {
 
                     calibration.save();
                     Calibration.requestCalibrationIfRangeTooNarrow();
-                    newFingerStickData();
+//                    newFingerStickData();
                 }
             }
             if (firstCalRecord.getCalSubrecords()[0] != null && firstCalRecord.getCalSubrecords()[2] == null) {
@@ -424,18 +421,6 @@ public class Calibration extends Model {
                 .where("sensor_confidence != 0")
                 .where("timestamp < ?", timestamp)
                 .orderBy("timestamp desc")
-                .executeSingle();
-    }
-
-    public static Calibration getByTimestamp(double timestamp) {//KS
-        Sensor sensor = Sensor.currentSensor();
-        if(sensor == null) {
-            return null;
-        }
-        return new Select()
-                .from(Calibration.class)
-                .where("Sensor = ? ", sensor.getId())
-                .where("timestamp = ?", timestamp)
                 .executeSingle();
     }
 
@@ -547,7 +532,7 @@ public class Calibration extends Model {
                         }
                         Notifications.start();
                         Calibration.requestCalibrationIfRangeTooNarrow();
-                        newFingerStickData();
+//                        newFingerStickData();
                     } else {
                         Log.d(TAG, "Follower mode or note so not processing calibration deeply");
                     }
@@ -565,21 +550,6 @@ public class Calibration extends Model {
             Log.d("CALIBRATION", "No sensor, cant save!");
         }
         return Calibration.last();
-    }
-
-    public static List<Calibration> allForSensorInLastFiveDays() {
-        Sensor sensor = Sensor.currentSensor();
-        if (sensor == null) {
-            return null;
-        }
-        return new Select()
-                .from(Calibration.class)
-                .where("Sensor = ? ", sensor.getId())
-                .where("slope_confidence != 0")
-                .where("sensor_confidence != 0")
-                .where("timestamp > ?", (new Date().getTime() - (60000 * 60 * 24 * 5)))
-                .orderBy("timestamp desc")
-                .execute();
     }
 
     private synchronized static void calculate_w_l_s() {
@@ -622,7 +592,7 @@ public class Calibration extends Model {
                 calibration.intercept = sParams.restrictIntercept(calibration.bg - (calibration.raw_value * calibration.slope));
                 calibration.save();
                 CalibrationRequest.createOffset(calibration.bg, 25);
-                newFingerStickData();
+//                newFingerStickData();
             } else {
                 for (Calibration calibration : calibrations) {
                     w = calibration.calculateWeight();
@@ -682,7 +652,7 @@ public class Calibration extends Model {
                     calibration.slope_confidence = 0;
                     Home.toaststaticnext("Got invalid impossible slope calibration!");
                     calibration.save(); // Save nulled record, lastValid should protect from bad calibrations
-                    newFingerStickData();
+//                    newFingerStickData();
                 }
 
                 if ((calibration.slope == 0) && (calibration.intercept == 0)) {
@@ -690,7 +660,7 @@ public class Calibration extends Model {
                     calibration.slope_confidence = 0;
                     Home.toaststaticnext("Got invalid zero slope calibration!");
                     calibration.save(); // Save nulled record, lastValid should protect from bad calibrations
-                    newFingerStickData();
+//                    newFingerStickData();
                 } else if (calibration.intercept > CalibrationAbstract.getHighestSaneIntercept()) {
                  /*
                     calibration.sensor_confidence = 0;
@@ -702,11 +672,11 @@ public class Calibration extends Model {
                     // Just log the error but store the calibration so we can use it in a plugin situation. lastValid() will filter it from calculations.
                     UserError.Log.e(TAG, "Got invalid intercept value in xDrip classic algorithm: " + calibration.intercept);
                     calibration.save(); // save record, lastValid should protect from bad calibrations
-                    newFingerStickData();
+//                    newFingerStickData();
 
                 } else {
                     calibration.save();
-                    newFingerStickData();
+//                    newFingerStickData();
                 }
             }
         } else {
@@ -761,16 +731,6 @@ public class Calibration extends Model {
             }
         }
         return sParams.getDefaultSlope();
-    }
-
-    private static List<Calibration> calibrations_for_sensor(Sensor sensor) {
-        return new Select()
-                .from(Calibration.class)
-                .where("Sensor = ?", sensor.getId())
-                .where("slope_confidence != 0")
-                .where("sensor_confidence != 0")
-                .orderBy("timestamp desc")
-                .execute();
     }
 
     private double calculateWeight() {
@@ -879,7 +839,7 @@ public class Calibration extends Model {
                 calibration.slope_confidence = 0;
                 calibration.sensor_confidence = 0;
                 calibration.save();
-                newFingerStickData();
+//                newFingerStickData();
             }
         }
     }
@@ -890,29 +850,6 @@ public class Calibration extends Model {
         return JoH.msSince(calibration.timestamp);
     }
 
-    public static void clearLastCalibration() {
-        CalibrationRequest.clearAll();
-        Log.d(TAG, "Trying to clear last calibration");
-        Calibration calibration = Calibration.last();
-        if (calibration != null) {
-            calibration.invalidate();
-            newFingerStickData();
-        }
-    }
-
-    public static void clearCalibrationByUUID(String uuid) {
-        final Calibration calibration = Calibration.byuuid(uuid);
-        if (calibration != null) {
-            CalibrationRequest.clearAll();
-            Log.d(TAG, "Trying to clear last calibration: " + uuid);
-            calibration.invalidate();
-            newFingerStickData();
-        } else {
-            Log.d(TAG,"Could not find calibration to clear: "+uuid);
-        }
-    }
-
-
 
     public String toS() {
         Gson gson = new GsonBuilder()
@@ -920,13 +857,6 @@ public class Calibration extends Model {
                 .serializeSpecialFloatingPointValues()
                 .create();
         return gson.toJson(this);
-    }
-
-    public static Calibration byid(long id) {
-        return new Select()
-                .from(Calibration.class)
-                .where("_ID = ?", id)
-                .executeSingle();
     }
 
     public static Calibration byuuid(String uuid) {
@@ -943,60 +873,7 @@ public class Calibration extends Model {
         Calibration calibration = byuuid(uuid);
         if (calibration != null) {
             calibration.invalidate();
-            newFingerStickData();
-        }
-    }
-
-    public static void upsertFromMaster(Calibration jsonCalibration) {
-
-        if (jsonCalibration == null) {
-            Log.wtf(TAG,"Got null calibration from json");
-            return;
-        }
-        try {
-            Sensor sensor = Sensor.getByUuid(jsonCalibration.sensor_uuid);
-            if (sensor == null) {
-                Log.e(TAG, "No sensor found, ignoring cailbration " + jsonCalibration.sensor_uuid);
-                return;
-            }
-            Calibration existingCalibration = byuuid(jsonCalibration.uuid);
-            if (existingCalibration == null) {
-                Log.d(TAG, "saving new calibration record. sensor uuid =" + jsonCalibration.sensor_uuid + " calibration uuid = " + jsonCalibration.uuid);
-                jsonCalibration.sensor = sensor;
-                jsonCalibration.save();
-            } else {
-                Log.d(TAG, "updating existing calibration record: " + jsonCalibration.uuid);
-                existingCalibration.sensor = sensor;
-                existingCalibration.timestamp = jsonCalibration.timestamp;
-                existingCalibration.sensor_age_at_time_of_estimation = jsonCalibration.sensor_age_at_time_of_estimation;
-                existingCalibration.bg = jsonCalibration.bg;
-                existingCalibration.raw_value = jsonCalibration.raw_value;
-                existingCalibration.adjusted_raw_value = jsonCalibration.adjusted_raw_value;
-                existingCalibration.sensor_confidence = jsonCalibration.sensor_confidence;
-                existingCalibration.slope_confidence = jsonCalibration.slope_confidence;
-                existingCalibration.raw_timestamp = jsonCalibration.raw_timestamp;
-                existingCalibration.slope = jsonCalibration.slope;
-                existingCalibration.intercept = jsonCalibration.intercept;
-                existingCalibration.distance_from_estimate = jsonCalibration.distance_from_estimate;
-                existingCalibration.estimate_raw_at_time_of_calibration = jsonCalibration.estimate_raw_at_time_of_calibration;
-                existingCalibration.estimate_bg_at_time_of_calibration = jsonCalibration.estimate_bg_at_time_of_calibration;
-                existingCalibration.uuid = jsonCalibration.uuid;
-                existingCalibration.sensor_uuid = jsonCalibration.sensor_uuid;
-                existingCalibration.possible_bad = jsonCalibration.possible_bad;
-                existingCalibration.check_in = jsonCalibration.check_in;
-                existingCalibration.first_decay = jsonCalibration.first_decay;
-                existingCalibration.second_decay = jsonCalibration.second_decay;
-                existingCalibration.first_slope = jsonCalibration.first_slope;
-                existingCalibration.second_slope = jsonCalibration.second_slope;
-                existingCalibration.first_intercept = jsonCalibration.first_intercept;
-                existingCalibration.second_intercept = jsonCalibration.second_intercept;
-                existingCalibration.first_scale = jsonCalibration.first_scale;
-                existingCalibration.second_scale = jsonCalibration.second_scale;
-
-                existingCalibration.save();
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Could not save Calibration: " + e.toString());
+//            newFingerStickData();
         }
     }
 
@@ -1112,29 +989,9 @@ public class Calibration extends Model {
                 .execute();
     }
 
-    public static List<Calibration> latestForGraph(int number, long startTime) {
-        return latestForGraph(number, startTime, (long)JoH.ts());
-    }
-
     public static List<Calibration> latestForGraph(int number, long startTime, long endTime) {
         return new Select()
                 .from(Calibration.class)
-                .where("timestamp >= " + Math.max(startTime, 0))
-                .where("timestamp <= " + endTime)
-                .where("(slope != 0 or slope_confidence = ?)", note_only_marker)
-                .orderBy("timestamp desc")
-                .limit(number)
-                .execute();
-    }
-
-    public static List<Calibration> latestForGraphSensor(int number, long startTime, long endTime) {
-        Sensor sensor = Sensor.currentSensor();
-        if (sensor == null) {
-            return null;
-        }
-        return new Select()
-                .from(Calibration.class)
-                .where("Sensor = ? ", sensor.getId())
                 .where("timestamp >= " + Math.max(startTime, 0))
                 .where("timestamp <= " + endTime)
                 .where("(slope != 0 or slope_confidence = ?)", note_only_marker)
@@ -1187,15 +1044,6 @@ public class Calibration extends Model {
                 .execute();
     }
 
-    public static List<Calibration> getCalibrationsForSensor(Sensor sensor, int limit) {
-        return new Select()
-                .from(Calibration.class)
-                .where("sensor_uuid = ? ", sensor.uuid)
-                 .orderBy("timestamp desc")
-                 .limit(limit)
-                .execute();
-    }
-
     public static List<Calibration> futureCalibrations() {
         double timestamp = new Date().getTime();
         return new Select()
@@ -1235,26 +1083,6 @@ public class Calibration extends Model {
         this.slope = 0;
         this.intercept = 0;
         save();
-        PluggableCalibration.invalidateAllCaches();
-    }
-
-    public static synchronized void invalidateAllForSensor() {
-        final List<Calibration> cals = allForSensorLimited(9999999);
-        if (cals != null) {
-            for (Calibration cal : cals) {
-                cal.invalidate();
-            }
-        }
-        JoH.clearCache();
-        String msg = "Deleted all calibrations for sensor";
-        Log.ueh(TAG, msg);
-        JoH.static_toast_long(msg);
-    }
-
-    public static void deleteAll() {
-        new Delete()
-                .from(Calibration.class)
-                .execute();
     }
 
 }

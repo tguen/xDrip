@@ -679,7 +679,7 @@ public class Ob1G5StateMachine {
         if (connection == null) return false;
         // TODO switch modes depending on conditions as to whether we are using internal
         final boolean use_g5_internal_alg = true;
-        UserError.Log.d(TAG, use_g5_internal_alg ? ("Requesting Glucose Data " + (usingG6() ? (shortTxId() ? "G7" : "G6") : "G5")) : "Requesting Sensor Data");
+        UserError.Log.d(TAG, use_g5_internal_alg ? ("Requesting Glucose Data " + (shortTxId() ? "G7" : "G6")) : "Requesting Sensor Data");
 
         if (!use_g5_internal_alg) {
             parent.lastSensorStatus = null; // not applicable
@@ -1672,6 +1672,7 @@ public class Ob1G5StateMachine {
 
     // Save/process the data in xDrip style
     private static synchronized void processNewTransmitterData(int raw_data, int filtered_data, int sensor_battery_level, long captureTime) {
+        UserError.Log.w(TAG, "processNewTransmitterData");
 
         final TransmitterData transmitterData = TransmitterData.create(raw_data, filtered_data, sensor_battery_level, captureTime);
         if (transmitterData == null) {
@@ -1783,11 +1784,6 @@ public class Ob1G5StateMachine {
     private static byte[] getStoredFirmwareBytes(final String transmitterId, final int type) {
         if (transmitterId.length() < 4) return new byte[0];
         return PersistentStore.getBytes(G5_FIRMWARE_MARKER + transmitterId + "-" + type);
-    }
-
-    // from wear sync
-    public static boolean setStoredFirmwareBytes(String transmitterId, byte[] data) {
-        return setStoredFirmwareBytes(transmitterId, data, false);
     }
 
     public static boolean setStoredFirmwareBytes(String transmitterId, byte[] data, boolean from_bluetooth) {

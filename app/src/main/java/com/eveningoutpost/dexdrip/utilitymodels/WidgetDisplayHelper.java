@@ -1,7 +1,5 @@
 package com.eveningoutpost.dexdrip.utilitymodels;
 
-import static com.eveningoutpost.dexdrip.utilitymodels.ColorCache.getCol;
-
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.graphics.Color;
@@ -12,7 +10,6 @@ import android.widget.RemoteViews;
 import com.eveningoutpost.dexdrip.BestGlucose;
 import com.eveningoutpost.dexdrip.Home;
 import com.eveningoutpost.dexdrip.R;
-import com.eveningoutpost.dexdrip.calibrations.PluggableCalibration;
 import com.eveningoutpost.dexdrip.models.BgReading;
 import com.eveningoutpost.dexdrip.models.Sensor;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
@@ -20,6 +17,8 @@ import com.eveningoutpost.dexdrip.models.UserError.Log;
 import java.text.MessageFormat;
 import java.util.Date;
 import java.util.List;
+
+import static com.eveningoutpost.dexdrip.utilitymodels.ColorCache.getCol;
 
 public class WidgetDisplayHelper {
 
@@ -98,10 +97,6 @@ public class WidgetDisplayHelper {
                         slopeArrow = BgReading.slopeToArrowSymbol(estimated_delta / (BgGraphBuilder.DEXCOM_PERIOD / 60000));
                         extrastring = " \u26A0";
                     }
-                    if (Pref.getBooleanDefaultFalse("display_glucose_from_plugin")
-                            && (PluggableCalibration.getCalibrationPluginFromPreferences() != null)) {
-                        extrastring += " " + context.getString(R.string.p_in_circle);
-                    }
                 } else {
                     extrastring = " " + dg.extra_string + ((dg.from_plugin) ? " " + context.getString(R.string.p_in_circle) : "");
                     estimated_delta = dg.delta_mgdl;
@@ -158,13 +153,7 @@ public class WidgetDisplayHelper {
                     views.setTextColor(R.id.readingAge, Color.WHITE);
                 }
 
-                if (showExtraStatus) {
-                    views.setTextViewText(R.id.widgetStatusLine, StatusLine.extraStatusLine());
-                    views.setViewVisibility(R.id.widgetStatusLine, View.VISIBLE);
-                } else {
-                    views.setTextViewText(R.id.widgetStatusLine, "");
                     views.setViewVisibility(R.id.widgetStatusLine, View.GONE);
-                }
 
                 // Color for current BG based on range
                 if (bgGraphBuilder.unitized(estimate) <= bgGraphBuilder.lowMark) {

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
     <EditTextPreference
         android:defaultValue="10"
         android:key="profile_carb_ratio_default"
@@ -10,6 +11,7 @@
         android:key="profile_insulin_sensitivity_default"
         android:summary="@string/glucose_drop_for_one_unit"
         android:title="@string/insulin_sensitivity" />
+    -->
 
     <EditTextPreference
         android:defaultValue="90"

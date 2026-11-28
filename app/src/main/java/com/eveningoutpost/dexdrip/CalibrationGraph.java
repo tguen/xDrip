@@ -10,7 +10,9 @@ import android.view.MenuItem;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import com.eveningoutpost.dexdrip.calibrations.CalibrationAbstract;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+
 import com.eveningoutpost.dexdrip.models.Calibration;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
@@ -23,8 +25,6 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import lecho.lib.hellocharts.model.Axis;
 import lecho.lib.hellocharts.model.Line;
 import lecho.lib.hellocharts.model.LineChartData;
@@ -32,7 +32,6 @@ import lecho.lib.hellocharts.model.PointValue;
 import lecho.lib.hellocharts.util.ChartUtils;
 import lecho.lib.hellocharts.view.LineChartView;
 
-import static com.eveningoutpost.dexdrip.calibrations.PluggableCalibration.getCalibrationPluginFromPreferences;
 import static com.eveningoutpost.dexdrip.xdrip.gs;
 
 
@@ -101,25 +100,6 @@ public class CalibrationGraph extends ActivityWithMenu {
             calibrationLine.setHasLines(true);
             calibrationLine.setHasPoints(false);
             lines.add(calibrationLine);
-
-            // calibration plugin
-            final CalibrationAbstract plugin = getCalibrationPluginFromPreferences();
-            if (plugin != null) {
-                final CalibrationAbstract.CalibrationData pcalibration = plugin.getCalibrationData();
-
-                final List<PointValue> plineValues = new ArrayList<PointValue>();
-
-                plineValues.add(new PointValue((float) start_x, (conversion_factor * (float) (plugin.getGlucoseFromSensorValue(start_x, pcalibration)))));
-                plineValues.add(new PointValue((float) end_x, (conversion_factor * (float) (plugin.getGlucoseFromSensorValue(end_x, pcalibration)))));
-
-                final Line pcalibrationLine = new Line(plineValues);
-                pcalibrationLine.setColor(Color.parseColor(plugin_color));
-                pcalibrationLine.setHasLines(true);
-                pcalibrationLine.setHasPoints(false);
-                lines.add(pcalibrationLine);
-                PluginHeader.setText("(" + plugin.getAlgorithmName() + ")  " + "s = " + df.format(pcalibration.slope) + "  i = " + df.format(pcalibration.intercept));
-                PluginHeader.setTextColor(Color.parseColor(plugin_color));
-            }
 
             //add lines in order
             for (Line greyLine : greyLines) {

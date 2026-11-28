@@ -4,10 +4,10 @@ import android.annotation.SuppressLint;
 import android.app.Application;
 import android.content.Context;
 import android.preference.PreferenceManager;
-import android.util.Log;
+
+import androidx.annotation.StringRes;
 
 import com.eveningoutpost.dexdrip.alert.Poller;
-import com.eveningoutpost.dexdrip.calibrations.PluggableCalibration;
 import com.eveningoutpost.dexdrip.models.AlertType;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.services.MissedReadingService;
@@ -23,8 +23,6 @@ import com.eveningoutpost.dexdrip.utils.jobs.XDripJobCreator;
 import com.evernote.android.job.JobManager;
 
 import net.danlew.android.joda.JodaTimeAndroid;
-
-import androidx.annotation.StringRes;
 
 
 /**
@@ -43,13 +41,6 @@ public class xdrip extends Application {
         if (xdrip.context == null) {
             xdrip.context = context.getApplicationContext();
         }
-    }
-
-    public static void setContextAlways(final Context context) {
-        if (context == null) return;
-        Log.d(TAG, "Set context: " + context.getResources().getConfiguration().getLocales().get(0).getLanguage()
-                + " was: " + xdrip.context.getResources().getConfiguration().getLocales().get(0).getLanguage());
-        xdrip.context = context;
     }
 
 
@@ -79,7 +70,6 @@ public class xdrip extends Application {
             AlertType.fromSettings(getApplicationContext());
             CollectionServiceStarter.restartCollectionServiceBackground();
             BroadcastEntry.initialStartIfEnabled();
-        PluggableCalibration.invalidateCache();
         Poller.init();
         BgGraphBuilder.setLogging();
         NotificationChannels.setupAllChannels(); // Create all notification channels that do not need to be created dynamically

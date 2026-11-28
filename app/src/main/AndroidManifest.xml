@@ -153,14 +153,6 @@
             android:configChanges="orientation|screenSize"
             android:label="@string/add_calibration" />
         <activity
-            android:name=".StartNewSensor"
-            android:configChanges="orientation|screenSize"
-            android:label="@string/title_activity_start_new_sensor" />
-        <activity
-            android:name=".StopSensor"
-            android:configChanges="orientation|screenSize"
-            android:label="@string/title_activity_stop_sensor" />
-        <activity
             android:name=".BGHistory"
             android:configChanges="orientation|screenSize"
             android:label="@string/glucose_history" />

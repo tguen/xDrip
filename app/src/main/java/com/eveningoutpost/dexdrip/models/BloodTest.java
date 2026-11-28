@@ -11,15 +11,14 @@ import com.activeandroid.query.Select;
 import com.activeandroid.util.SQLiteUtils;
 import com.eveningoutpost.dexdrip.AddCalibration;
 import com.eveningoutpost.dexdrip.Home;
+import com.eveningoutpost.dexdrip.calibrations.CalibrationAbstract;
+import com.eveningoutpost.dexdrip.calibrations.NativeCalibrationPipe;
+import com.eveningoutpost.dexdrip.messages.BloodTestMessage;
+import com.eveningoutpost.dexdrip.messages.BloodTestMultiMessage;
 import com.eveningoutpost.dexdrip.utilitymodels.BgGraphBuilder;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
 import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
-import com.eveningoutpost.dexdrip.calibrations.CalibrationAbstract;
-import com.eveningoutpost.dexdrip.calibrations.NativeCalibrationPipe;
-import com.eveningoutpost.dexdrip.calibrations.PluggableCalibration;
-import com.eveningoutpost.dexdrip.messages.BloodTestMessage;
-import com.eveningoutpost.dexdrip.messages.BloodTestMultiMessage;
 import com.eveningoutpost.dexdrip.xdrip;
 import com.google.common.math.DoubleMath;
 import com.google.gson.Gson;
@@ -432,12 +431,6 @@ public class BloodTest extends Model {
 
             if (bt.timestamp > highest_timestamp) {
                 Accuracy.create(bt, bgReading, "xDrip Original");
-                final CalibrationAbstract plugin = PluggableCalibration.getCalibrationPluginFromPreferences();
-                final CalibrationAbstract.CalibrationData cd = (plugin != null) ? plugin.getCalibrationData(bgReading.timestamp) : null;
-                if (plugin != null) {
-                    BgReading pluginBgReading = plugin.getBgReadingFromBgReading(bgReading, cd);
-                    Accuracy.create(bt, pluginBgReading, plugin.getAlgorithmName());
-                }
                 highest_timestamp = bt.timestamp;
             }
 
@@ -473,8 +466,7 @@ public class BloodTest extends Model {
         final List<Double> plugin_difference = new ArrayList<>();
         if ((bloodTests == null) || (bloodTests.size() == 0)) return null;
 
-        final boolean show_plugin = true;
-        final CalibrationAbstract plugin = (show_plugin) ? PluggableCalibration.getCalibrationPluginFromPreferences() : null;
+        final CalibrationAbstract plugin = null;
 
 
         for (BloodTest bt : bloodTests) {

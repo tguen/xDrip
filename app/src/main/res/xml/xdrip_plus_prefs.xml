@@ -3,12 +3,16 @@
 
     <PreferenceCategory
         android:key="xdrip_plus_category"
-        android:title="@string/xdrip_plus_extra_settings" />
+        android:title="@string/xdrip_plus_extra_settings"
+        app:isPreferenceVisible="false"
+        />
     <PreferenceScreen
         android:icon="@drawable/ic_chart_areaspline_grey600_48dp"
         android:key="xdrip_plus_display_settings"
         android:summary="@string/display_customisations"
-        android:title="@string/xdrip_plus_display_settings">
+        android:title="@string/xdrip_plus_display_settings"
+        app:isPreferenceVisible="false"
+        >
 
         <PreferenceCategory
             android:key="xdrip_plus_display_category"
@@ -253,48 +257,6 @@
                 </PreferenceCategory>
 
                 <PreferenceCategory
-                    android:key="color_settings_colorset8_gap"
-                    android:title=" "
-                    />
-                <PreferenceCategory
-                    android:key="xdrip_plus_display_colorset8"
-                    android:title="@string/title_plugins_and_features">
-
-                    <com.eveningoutpost.dexdrip.utilitymodels.ColorPicker
-                        android:defaultValue="#8a6b4c33"
-                        android:dependency="plugin_plot_on_graph"
-                        android:key="color_secondary_glucose_value"
-                        android:title="@string/secondary_plugin_glucose_value"
-                        app:colorpicker_noneSelectedSummaryText="@string/default_color_selected"
-                        app:colorpicker_selectNoneButtonText="@string/revert_to_default"
-                        app:colorpicker_showHex="false" />
-
-                    <com.eveningoutpost.dexdrip.utilitymodels.ColorPicker
-                        android:defaultValue="#3e29937b"
-                        android:key="color_step_counter1"
-                        android:title="@string/step_counter_1st_color"
-                        app:colorpicker_noneSelectedSummaryText="@string/default_color_selected"
-                        app:colorpicker_selectNoneButtonText="@string/revert_to_default"
-                        app:colorpicker_showHex="false" />
-
-                    <com.eveningoutpost.dexdrip.utilitymodels.ColorPicker
-                        android:defaultValue="#3c72c3c0"
-                        android:key="color_step_counter2"
-                        android:title="@string/step_counter_2nd_color"
-                        app:colorpicker_noneSelectedSummaryText="@string/default_color_selected"
-                        app:colorpicker_selectNoneButtonText="@string/revert_to_default"
-                        app:colorpicker_showHex="false" />
-
-                    <com.eveningoutpost.dexdrip.utilitymodels.ColorPicker
-                        android:defaultValue="#2B212FDE"
-                        android:key="color_heart_rate1"
-                        android:title="@string/title_color_heart_rate1"
-                        app:colorpicker_noneSelectedSummaryText="@string/default_color_selected"
-                        app:colorpicker_selectNoneButtonText="@string/revert_to_default"
-                        app:colorpicker_showHex="false" />
-                </PreferenceCategory>
-
-                <PreferenceCategory
                     android:key="color_settings_colorset12_gap"
                     android:title=" "
                     />
@@ -367,19 +329,6 @@
                     android:title="@string/title_enlarge_fonts_on_large_screens" />
             </PreferenceScreen>
 
-            <PreferenceScreen
-                android:key="xdrip_language_settings"
-                android:title="@string/title_language">
-                <SwitchPreference
-                    android:defaultValue="false"
-                    android:key="force_english"
-                    android:summary="@string/using_local_language"
-                    android:summaryOn="@string/forcing_alternate_language"
-                    android:switchTextOff="@string/short_off_text_for_switches"
-                    android:switchTextOn="@string/short_on_text_for_switches"
-                    android:title="@string/force_english_text" />
-            </PreferenceScreen>
-
             <SwitchPreference
                 android:defaultValue="true"
                 android:key="bg_compensate_noise"
@@ -395,11 +344,6 @@
                 android:switchTextOff="@string/short_off_text_for_switches"
                 android:switchTextOn="@string/short_on_text_for_switches"
                 android:title="@string/title_bg_compensate_noise_ultrasensitive" />
-            <CheckBoxPreference
-                android:defaultValue="true"
-                android:key="show_showcase"
-                android:summary="@string/show_tips_hints"
-                android:title="@string/show_interface_hints" />
 
             <PreferenceScreen
                 android:icon="@drawable/ic_chart_areaspline_grey600_48dp"
@@ -570,6 +514,7 @@
                 android:key="bg_from_filtered"
                 android:summary="@string/delayed_but_more_stable"
                 android:title="@string/glucose_number_from_filtered" />
+            <!--
             <CheckBoxPreference
                 android:defaultValue="false"
                 android:key="show_bwp"
@@ -581,6 +526,7 @@
                 android:key="always_show_bwp"
                 android:summary="@string/display_calculations_everytime"
                 android:title="@string/always_show_bolus_wizard_preview" />
+            -->
             <CheckBoxPreference
                 android:defaultValue="true"
                 android:key="high_priority_notifications"
@@ -591,6 +537,7 @@
                 android:key="public_notifications"
                 android:summary="@string/summary_public_notifications"
                 android:title="@string/title_public_notifications" />
+            <!--
             <CheckBoxPreference
                 android:defaultValue="true"
                 android:key="plus_show_reminders"
@@ -633,6 +580,7 @@
                     android:summary="@string/summary_aod_use_bottom"
                     android:title="@string/title_aod_use_bottom" />
             </PreferenceScreen>
+            -->
             <PreferenceScreen
                 android:key="xdrip_plus_number_wall"
                 android:title="@string/title_xdrip_plus_number_wall">
@@ -739,208 +687,7 @@
                     android:switchTextOn="@string/short_on_text_for_switches"
                     android:title="@string/title_use_number_icon" />
             </PreferenceScreen>
-            <SwitchPreference
-                android:defaultValue="false"
-                android:key="show_home_on_boot"
-                android:summary="@string/summary_show_home_on_boot"
-                android:switchTextOff="@string/short_off_text_for_switches"
-                android:switchTextOn="@string/short_on_text_for_switches"
-                android:title="@string/title_show_home_on_boot" />
 
-        </PreferenceCategory>
-    </PreferenceScreen>
-
-    <PreferenceScreen
-        android:dependency="I_understand"
-        android:icon="@drawable/ic_auto_fix_grey600_48dp"
-        android:key="xdrip_plus_profile_settings"
-        android:summary="@string/insulin_carb_ratios_etc_for_models"
-        android:title="@string/xdrip_plus_prediction_settings">
-
-        <PreferenceScreen
-            android:dependency="I_understand"
-            android:key="xdrip_plus_adv_predict"
-            android:summary="@string/deel_settings_for_algs"
-            android:title="@string/low_prediction_values">
-
-            <PreferenceCategory
-                android:key="xdrip_plus_adv_predict_cat"
-                android:title="@string/low_level_prediction_values">
-
-                <EditTextPreference
-                    android:defaultValue="100"
-                    android:inputType="numberDecimal"
-                    android:key="plus_target_range"
-                    android:summary=""
-                    android:title="@string/target_glucose_default" />
-                <EditTextPreference
-                    android:defaultValue="3.0"
-                    android:inputType="numberDecimal"
-                    android:key="xplus_insulin_dia"
-                    android:summary=""
-                    android:title="@string/insulin_duration_hours" />
-                <EditTextPreference
-                    android:defaultValue="2"
-                    android:inputType="numberDecimal"
-                    android:key="xplus_liver_sensitivity"
-                    android:summary=""
-                    android:title="@string/default_liver_sensitivity_ratio" />
-                <EditTextPreference
-                    android:defaultValue="0.8"
-                    android:inputType="numberDecimal"
-                    android:key="xplus_liver_maximpact"
-                    android:summary=""
-                    android:title="@string/default_liver_maximum_impact" />
-            </PreferenceCategory>
-        </PreferenceScreen>
-    </PreferenceScreen>
-
-    <PreferenceScreen
-        android:dependency="I_understand"
-        android:icon="@drawable/ic_google_circles_communities_grey600_48dp"
-        android:key="xdrip_plus_sync_settings"
-        android:summary="@string/settings_for_syncing"
-        android:title="@string/xdrip_plus_sync_settings">
-
-        <PreferenceCategory
-            android:key="xdrip_plus_sync_category"
-            android:title="@string/xdrip_plus_sync_settings">
-
-            <CheckBoxPreference
-                android:defaultValue="true"
-                android:enabled="false"
-                android:key="use_custom_sync_key"
-                android:summary="@string/key_is_used_instead_of_google_account"
-                android:title="@string/sync_using_custom_security_key" />
-            <EditTextPreference
-                android:defaultValue=""
-                android:key="custom_sync_key"
-                android:summary="@string/handset_sync_grouping_key"
-                android:title="@string/handset_group_security_key" />
-            <CheckBoxPreference
-                android:defaultValue="false"
-                android:key="plus_follow_master"
-                android:summary="@string/this_device_will_send_data_to_followers"
-                android:title="@string/be_master_for_followers" />
-            <CheckBoxPreference
-                android:defaultValue="true"
-                android:dependency="plus_follow_master"
-                android:key="plus_accept_follower_actions"
-                android:summary="@string/summary_plus_accept_follower_actions"
-                android:title="@string/title_plus_accept_follower_actions" />
-            <SwitchPreference
-                android:defaultValue="false"
-                android:key="use_xdrip_cloud_sync"
-                android:summary="@string/summary_plus_xdrip_cloud"
-                android:switchTextOff="@string/short_off_text_for_switches"
-                android:switchTextOn="@string/short_on_text_for_switches"
-                android:title="@string/use_xdrip_cloud" />
-            <CheckBoxPreference
-                android:defaultValue="true"
-                android:key="plus_follower_save_power"
-                android:summary="@string/reduce_battery_and_network_overhead"
-                android:title="@string/save_power" />
-            <SwitchPreference
-                android:defaultValue="false"
-                android:dependency="plus_follow_master"
-                android:key="plus_whole_house"
-                android:summary="@string/summary_plus_whole_house"
-                android:switchTextOff="@string/short_off_text_for_switches"
-                android:switchTextOn="@string/short_on_text_for_switches"
-                android:title="@string/title_plus_whole_house" />
-            <SwitchPreference
-                android:defaultValue="false"
-                android:dependency="plus_follow_master"
-                android:key="libre_whole_house_collector"
-                android:summary="@string/summary_libre_whole_house_collector"
-                android:switchTextOff="@string/short_off_text_for_switches"
-                android:switchTextOn="@string/short_on_text_for_switches"
-                android:title="@string/title_libre_whole_house_collector" />
-            <PreferenceScreen
-                android:key="xdrip_plus_remote_snooze_settings"
-                android:summary="@string/remote_snoozes"
-                android:title="@string/remote_snoozing">
-                <CheckBoxPreference
-                    android:defaultValue="false"
-                    android:key="send_snooze_to_remote"
-                    android:summary="@string/snoozes_will_silence_all"
-                    android:title="@string/send_snooze_to_all" />
-                <CheckBoxPreference
-                    android:defaultValue="false"
-                    android:dependency="send_snooze_to_remote"
-                    android:key="confirm_snooze_to_remote"
-                    android:summary="@string/confirm_remote_snoozes"
-                    android:title="@string/confirm_sensing_snooze" />
-                <CheckBoxPreference
-                    android:defaultValue="false"
-                    android:key="accept_remote_snoozes"
-                    android:summary="@string/allow_remotes_silence"
-                    android:title="@string/acccept_remote_snoozes" />
-                <CheckBoxPreference
-                    android:defaultValue="true"
-                    android:dependency="accept_remote_snoozes"
-                    android:key="remote_snoozes_wifi_match"
-                    android:summary="@string/only_accept_same_network"
-                    android:title="@string/wifi_name_must_match" />
-                <PreferenceCategory
-                    android:key="xdrip_plus_snooze_broadcast"
-                    android:title="@string/title_xdrip_plus_snooze_broadcast">
-                    <SwitchPreference
-                        android:defaultValue="false"
-                        android:key="broadcast_snooze"
-                        android:summary="@string/summary_broadcast_snooze"
-                        android:switchTextOff="@string/short_off_text_for_switches"
-                        android:switchTextOn="@string/short_on_text_for_switches"
-                        android:title="@string/title_broadcast_snooze" />
-                    <SwitchPreference
-                        android:defaultValue="false"
-                        android:key="accept_broadcast_snooze"
-                        android:summary="@string/summary_accept_broadcast_snooze"
-                        android:switchTextOff="@string/short_off_text_for_switches"
-                        android:switchTextOn="@string/short_on_text_for_switches"
-                        android:title="@string/title_accept_broadcast_snooze" />
-                </PreferenceCategory>
-            </PreferenceScreen>
-            <PreferenceScreen
-                android:icon="@drawable/desert_sync"
-                android:key="xdrip_plus_desert_sync_settings"
-                android:summary="@string/summary_xdrip_plus_desert_sync_settings"
-                android:title="@string/title_xdrip_plus_desert_sync_settings">
-                <SwitchPreference
-                    android:defaultValue="false"
-                    android:key="desert_sync_enabled"
-                    android:summary="@string/summary_desert_sync_enabled"
-                    android:switchTextOff="@string/short_off_text_for_switches"
-                    android:switchTextOn="@string/short_on_text_for_switches"
-                    android:title="@string/title_desert_sync_enabled" />
-                <EditTextPreference
-                    android:defaultValue=""
-                    android:dependency="desert_sync_enabled"
-                    android:key="desert_sync_master_ip"
-                    android:maxLength="15"
-                    android:title="@string/title_desert_sync_master_ip" />
-                <Preference
-                    android:dependency="desert_sync_enabled"
-                    android:key="send_sync_show_qr"
-                    android:summary="@string/summary_send_sync_show_qr"
-                    android:title="@string/title_send_sync_show_qr">
-                    <intent
-                        android:action="xdrip_plus_desert_sync_qr"
-                        android:targetClass="com.eveningoutpost.dexdrip.utils.DisplayQRCode"
-                        android:targetPackage="@string/local_target_package" />
-                </Preference>
-                <CheckBoxPreference
-                    android:defaultValue="false"
-                    android:key="desert_use_https"
-                    android:summary="@string/summary_desert_use_https"
-                    android:title="@string/title_desert_use_https" />
-
-            </PreferenceScreen>
-            <CheckBoxPreference
-                android:defaultValue="false"
-                android:key="disable_all_sync"
-                android:summary="@string/temporary_work_around_disable_all_sync_detail"
-                android:title="@string/disable_all_sync_features" />
         </PreferenceCategory>
     </PreferenceScreen>
 

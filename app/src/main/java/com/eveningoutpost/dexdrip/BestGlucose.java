@@ -1,11 +1,12 @@
 package com.eveningoutpost.dexdrip;
 
 import android.content.SharedPreferences;
-import androidx.preference.PreferenceManager;
 import android.text.SpannableString;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StrikethroughSpan;
 import android.util.Log;
+
+import androidx.preference.PreferenceManager;
 
 import com.eveningoutpost.dexdrip.models.BgReading;
 import com.eveningoutpost.dexdrip.models.JoH;
@@ -14,13 +15,11 @@ import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.utilitymodels.BgGraphBuilder;
 import com.eveningoutpost.dexdrip.utilitymodels.ColorCache;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
-import com.eveningoutpost.dexdrip.calibrations.CalibrationAbstract;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
 
 import java.util.List;
 
 import static com.eveningoutpost.dexdrip.utilitymodels.ColorCache.getCol;
-import static com.eveningoutpost.dexdrip.calibrations.PluggableCalibration.getCalibrationPluginFromPreferences;
 
 /**
  * Created by jamorham on 17/10/2016.
@@ -159,9 +158,6 @@ public class BestGlucose {
         final BgReading lastBgReading = BgReading.last(is_follower);
         if (lastBgReading == null) return null;
 
-        final CalibrationAbstract.CalibrationData pcalibration;
-        final CalibrationAbstract plugin = getCalibrationPluginFromPreferences();
-
         double estimate = -1;
         double filtered = -1;
         long timestamp = -1;
@@ -182,22 +178,6 @@ public class BestGlucose {
         dg.mssince = JoH.msSince(lastBgReading.timestamp);
 
         dg.timestamp = lastBgReading.timestamp;
-
-        // if we are actively using a plugin, get the glucose calculation from there
-        if ((plugin != null) && ((pcalibration = plugin.getCalibrationData()) != null) && (Pref.getBoolean("display_glucose_from_plugin", false))) {
-            dg.plugin_name = plugin.getAlgorithmName();
-            Log.d(TAG, "Using plugin: " + dg.plugin_name);
-            dg.from_plugin = true;
-            estimate = plugin.getGlucoseFromBgReading(lastBgReading, pcalibration);
-            filtered = plugin.getGlucoseFromFilteredBgReading(lastBgReading, pcalibration);
-
-            // also try to update the previous values in the same way
-            if (last_2.size() == 2) {
-                previous_estimate = plugin.getGlucoseFromBgReading(last_2.get(1), pcalibration);
-                previous_filtered = plugin.getGlucoseFromFilteredBgReading(last_2.get(1), pcalibration);
-            }
-
-        }
 
         int warning_level = 0;
         String slope_arrow = "";

@@ -4,13 +4,7 @@ import com.eveningoutpost.dexdrip.models.BgReading;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
-import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.Expose;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Created by jamorham on 04/10/2016.
@@ -22,8 +16,6 @@ import java.util.Map;
  */
 
 public abstract class CalibrationAbstract {
-
-    private static Map<String, CalibrationData> memory_cache = new HashMap<>();
 
     private static final double HIGHEST_SANE_INTERCEPT = 39; // max value that intercept can be with positive slope
 
@@ -44,63 +36,11 @@ public abstract class CalibrationAbstract {
     }
 
 
-    // get calibration data at specific timestamp (more advanced)
-
-    public CalibrationData getCalibrationDataAtTime(long timestamp) {
-        // default no implementation
-        return null;
-    }
-
-    // indicate that the cache should be invalidated as BG sample data has changed
-    // or time has passed in a way we want to invalidate any existing cache
-
-    public boolean invalidateCache() {
-        // default no implementation
-        return true;
-    }
-
-
-    // called when any new sensor data is available such as on every reading
-    // this could be used to invalidate the cache if this extra data is used;
-    public boolean newSensorData() {
-        return false;
-    }
-
-    // called when any new sensor data is available within 20 minutes of last calibration
-    // this could be used to invalidate the cache if this extra data is used;
-    public boolean newCloseSensorData() {
-        return false;
-    }
-
-
-    // called when new blood glucose data is available or there is a change in existing data
-    // by default this invalidates the caches
-    public boolean newFingerStickData() {
-        return PluggableCalibration.invalidateAllCaches();
-    }
-
-
     // the name of the alg - should be v.similar to its class name
 
     public String getAlgorithmName() {
         // default no implementation
         return null;
-    }
-
-    // a more detailed description of the basic idea behind the plugin
-
-    public String getAlgorithmDescription() {
-        // default no implementation
-        return null;
-    }
-
-
-    /* Common utility methods */
-
-    public String getNiceNameAndDescription() {
-        String name = getAlgorithmName();
-        String description = (name != null) ? getAlgorithmDescription() : "";
-        return ((name != null) ? name : "None") + " - " + ((description != null) ? description : "");
     }
 
 
@@ -156,15 +96,6 @@ public abstract class CalibrationAbstract {
         return bgReading.ageAdjustedFiltered_fast() * data.slope + data.intercept;
     }
 
-    public boolean isCalibrationSane() {
-        return isCalibrationSane(JoH.tsl());
-    }
-
-    public boolean isCalibrationSane(final long until) {
-        final CalibrationData data = getCalibrationData(until);
-        return isCalibrationSane(data);
-    }
-
     // Check that intercept is less than the highest allowed value.
     // This does not cater for negative slopes but they are not used by any algorithm at this point.
     public boolean isCalibrationSane(final CalibrationData data) {
@@ -181,59 +112,6 @@ public abstract class CalibrationAbstract {
     // TODO we have to be careful about how one is implemented if it is needed.
     public static double getHighestSaneIntercept() {
         return HIGHEST_SANE_INTERCEPT;
-    }
-
-    protected static CalibrationData jsonStringToData(String json) {
-        try {
-            return new Gson().fromJson(json, CalibrationData.class);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    protected static String dataToJsonString(CalibrationData data) {
-        final Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().create();
-        try {
-            return gson.toJson(data);
-        } catch (NullPointerException e) {
-            return "";
-        }
-    }
-
-    // persistent old style cache
-    protected static boolean saveDataToCache(String tag, CalibrationData data) {
-        final String lookup_tag = "CalibrationDataCache-" + tag;
-        memory_cache.put(lookup_tag, data);
-        PersistentStore.setString(lookup_tag, dataToJsonString(data));
-        return true;
-    }
-
-    // memory only cache
-    protected static boolean clearMemoryCache() {
-        memory_cache.clear();
-        return true;
-    }
-
-    // memory only cache - TODO possible room for improvement using timestamp as well
-    protected static boolean saveDataToCache(String tag, CalibrationData data, long timestamp, long last_calibration) {
-        final String lookup_tag = tag + last_calibration;
-        memory_cache.put(lookup_tag, data);
-        return true;
-    }
-
-    // memory only cache
-    protected static CalibrationData loadDataFromCache(String tag, long timestamp) {
-        final String lookup_tag = tag + timestamp;
-        return memory_cache.get(lookup_tag);
-    }
-
-    // persistent old style cache
-    protected static CalibrationData loadDataFromCache(String tag) {
-        final String lookup_tag = "CalibrationDataCache-" + tag;
-        if (!memory_cache.containsKey(lookup_tag)) {
-            memory_cache.put(lookup_tag, jsonStringToData(PersistentStore.getString(lookup_tag)));
-        }
-        return memory_cache.get(lookup_tag);
     }
 
     /* Data Exchange Class */

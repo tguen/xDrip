@@ -10,13 +10,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-
-import androidx.appcompat.app.AlertDialog;
-import androidx.databinding.DataBindingUtil;
-import androidx.fragment.app.Fragment;
-import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-import androidx.preference.PreferenceManager;
-
 import android.graphics.Point;
 import android.os.Bundle;
 import android.os.Handler;
@@ -29,23 +22,27 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
+import androidx.databinding.DataBindingUtil;
+import androidx.fragment.app.Fragment;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+import androidx.preference.PreferenceManager;
+
+import com.eveningoutpost.dexdrip.databinding.ActivitySystemStatusBinding;
 import com.eveningoutpost.dexdrip.g5model.Extensions;
 import com.eveningoutpost.dexdrip.g5model.FirmwareCapability;
 import com.eveningoutpost.dexdrip.g5model.Transmitter;
-import com.eveningoutpost.dexdrip.importedlibraries.dexcom.Dex_Constants;
 import com.eveningoutpost.dexdrip.models.ActiveBluetoothDevice;
 import com.eveningoutpost.dexdrip.models.BgReading;
 import com.eveningoutpost.dexdrip.models.Calibration;
 import com.eveningoutpost.dexdrip.models.JoH;
-import com.eveningoutpost.dexdrip.models.TransmitterData;
 import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.services.TransmitterRereadHelper;
-import com.eveningoutpost.dexdrip.utilitymodels.CollectionServiceStarter;
-import com.eveningoutpost.dexdrip.utilitymodels.SensorStatus;
-import com.eveningoutpost.dexdrip.databinding.ActivitySystemStatusBinding;
 import com.eveningoutpost.dexdrip.ui.MicroStatus;
 import com.eveningoutpost.dexdrip.ui.MicroStatusImpl;
+import com.eveningoutpost.dexdrip.utilitymodels.CollectionServiceStarter;
+import com.eveningoutpost.dexdrip.utilitymodels.SensorStatus;
 import com.eveningoutpost.dexdrip.utils.LocationHelper;
 
 import java.lang.reflect.Method;
@@ -60,11 +57,9 @@ public class SystemStatusFragment extends Fragment {
     private static final int SMALL_SCREEN_WIDTH = 300;
     //public static final String menu_name = "System Status";
     private TextView version_name_view;
-    private TextView collection_method;
     private TextView current_device;
     private TextView connection_status;
     private TextView sensor_status_view;
-    private TextView transmitter_status_view;
     private TextView notes;
     private Button restart_collection_service;
     private Button forget_device;
@@ -123,10 +118,8 @@ public class SystemStatusFragment extends Fragment {
         prefs = PreferenceManager.getDefaultSharedPreferences(xdrip.getAppContext());
         final View v = getView();
         version_name_view = (TextView) v.findViewById(R.id.version_name);
-        collection_method = (TextView) v.findViewById(R.id.collection_method);
         connection_status = (TextView) v.findViewById(R.id.connection_status);
         sensor_status_view = (TextView) v.findViewById(R.id.sensor_status);
-        transmitter_status_view = (TextView) v.findViewById(R.id.transmitter_status);
         current_device = (TextView) v.findViewById(R.id.remembered_device);
         db_size_view = (TextView) v.findViewById(R.id.db_size);
 
@@ -176,41 +169,10 @@ public class SystemStatusFragment extends Fragment {
         setCurrentDevice();
             setConnectionStatus();
         setSensorStatus();
-        setTransmitterStatus();
+//        setTransmitterStatus();
         setNotes();
         futureDataCheck();
         setDbSize();
-
-       /* if (notes.getText().length()==0) {
-            notes.setText("Swipe for more status pages!");
-        }*/
-    }
-
-    private void setTransmitterStatus() {
-
-        if (prefs.getString("dex_collection_method", "BluetoothWixel").equals("DexcomShare")) {
-            transmitter_status_view.setText("See Share Receiver");
-            return;
-        }
-
-        TransmitterData td = TransmitterData.last();
-
-        if (td == null || td.sensor_battery_level == 0) {
-            transmitter_status_view.setText("not available");
-        } else if ((System.currentTimeMillis() - td.timestamp) > 1000 * 60 * 60 * 24) {
-            transmitter_status_view.setText("no data in 24 hours");
-        } else {
-            transmitter_status_view.setText("" + td.sensor_battery_level);
-            if (td.sensor_battery_level <= Dex_Constants.TRANSMITTER_BATTERY_EMPTY) {
-                transmitter_status_view.append(" - very low");
-            } else if (td.sensor_battery_level <= Dex_Constants.TRANSMITTER_BATTERY_LOW) {
-                transmitter_status_view.append(" - low");
-                transmitter_status_view.append("\n(experimental interpretation)");
-            } else {
-                transmitter_status_view.append(" - ok");
-            }
-        }
-
     }
 
     private void setDbSize() {
@@ -242,10 +204,6 @@ public class SystemStatusFragment extends Fragment {
             //e.printStackTrace();
             Log.e(this.getClass().getSimpleName(), "PackageManager.NameNotFoundException:" + e.getMessage());
         }
-    }
-
-    private void setCollectionMethod() {
-        collection_method.setText(prefs.getString("dex_collection_method", "BluetoothWixel").replace("Dexbridge", "xBridge"));
     }
 
     public void setCurrentDevice() {

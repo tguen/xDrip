@@ -2,7 +2,6 @@ package com.eveningoutpost.dexdrip;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.Dialog;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
@@ -26,21 +25,23 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
 import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.appcompat.widget.Toolbar;
+import androidx.core.app.ActivityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+import androidx.preference.PreferenceManager;
+
 import com.eveningoutpost.dexdrip.calibrations.NativeCalibrationPipe;
-import com.eveningoutpost.dexdrip.calibrations.PluggableCalibration;
 import com.eveningoutpost.dexdrip.dagger.Injectors;
 import com.eveningoutpost.dexdrip.databinding.ActivityHomeBinding;
-import com.eveningoutpost.dexdrip.databinding.ActivityHomeShelfSettingsBinding;
 import com.eveningoutpost.dexdrip.databinding.PopupInitialStatusHelperBinding;
-import com.eveningoutpost.dexdrip.g5model.DexSyncKeeper;
-import com.eveningoutpost.dexdrip.g5model.DexTimeKeeper;
 import com.eveningoutpost.dexdrip.g5model.Ob1G5StateMachine;
 import com.eveningoutpost.dexdrip.g5model.SensorDays;
 import com.eveningoutpost.dexdrip.models.ActiveBgAlert;
@@ -57,13 +58,19 @@ import com.eveningoutpost.dexdrip.ui.MicroStatus;
 import com.eveningoutpost.dexdrip.ui.MicroStatusImpl;
 import com.eveningoutpost.dexdrip.ui.NumberGraphic;
 import com.eveningoutpost.dexdrip.ui.UiPing;
-import com.eveningoutpost.dexdrip.ui.dialog.QuickSettingsDialogs;
-import com.eveningoutpost.dexdrip.ui.graphic.ITrendArrow;
-import com.eveningoutpost.dexdrip.ui.graphic.TrendArrowFactory;
-import com.eveningoutpost.dexdrip.utilitymodels.*;
+import com.eveningoutpost.dexdrip.utilitymodels.AlertPlayer;
+import com.eveningoutpost.dexdrip.utilitymodels.BgGraphBuilder;
+import com.eveningoutpost.dexdrip.utilitymodels.ColorCache;
+import com.eveningoutpost.dexdrip.utilitymodels.Constants;
+import com.eveningoutpost.dexdrip.utilitymodels.Experience;
+import com.eveningoutpost.dexdrip.utilitymodels.Inevitable;
+import com.eveningoutpost.dexdrip.utilitymodels.Intents;
+import com.eveningoutpost.dexdrip.utilitymodels.NanoStatus;
+import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;
+import com.eveningoutpost.dexdrip.utilitymodels.Pref;
+import com.eveningoutpost.dexdrip.utilitymodels.PrefsViewImpl;
 import com.eveningoutpost.dexdrip.utils.ActivityWithMenu;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
-import com.eveningoutpost.dexdrip.utils.Preferences;
 import com.eveningoutpost.dexdrip.utils.SdcardImportExport;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -76,12 +83,6 @@ import java.util.TimerTask;
 
 import javax.inject.Inject;
 
-import androidx.annotation.NonNull;
-import androidx.appcompat.widget.Toolbar;
-import androidx.core.app.ActivityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
-import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-import androidx.preference.PreferenceManager;
 import lecho.lib.hellocharts.gesture.ChartTouchHandler;
 import lecho.lib.hellocharts.gesture.ZoomType;
 import lecho.lib.hellocharts.listener.ViewportChangeListener;
@@ -95,13 +96,11 @@ import static com.eveningoutpost.dexdrip.g5model.Ob1G5StateMachine.shortTxId;
 import static com.eveningoutpost.dexdrip.models.JoH.msSince;
 import static com.eveningoutpost.dexdrip.models.JoH.quietratelimit;
 import static com.eveningoutpost.dexdrip.models.JoH.tsl;
-import static com.eveningoutpost.dexdrip.services.Ob1G5CollectionService.getTransmitterID;
 import static com.eveningoutpost.dexdrip.utilitymodels.ColorCache.X;
 import static com.eveningoutpost.dexdrip.utilitymodels.ColorCache.getCol;
 import static com.eveningoutpost.dexdrip.utilitymodels.Constants.HOUR_IN_MS;
 import static com.eveningoutpost.dexdrip.utilitymodels.Constants.MINUTE_IN_MS;
 import static com.eveningoutpost.dexdrip.utilitymodels.Constants.SECOND_IN_MS;
-import static com.eveningoutpost.dexdrip.utils.DexCollectionType.DexcomG5;
 import static com.eveningoutpost.dexdrip.xdrip.gs;
 
 
@@ -162,8 +161,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
     NanoStatus nanoStatus;
     NanoStatus expiryStatus;
 
-    private ITrendArrow itr;
-
     private ProcessInitialDataQuality.InitialDataQuality initialDataQuality;
 
     private static Activity mActivity;
@@ -193,21 +190,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
 
         Toolbar mToolbar = (Toolbar) findViewById(R.id.my_toolbar);
         setSupportActionBar(mToolbar);
-
-        final Home home = this;
-        mToolbar.setLongClickable(true);
-        mToolbar.setOnLongClickListener(v -> {
-            // show configurator
-            final ActivityHomeShelfSettingsBinding binding = ActivityHomeShelfSettingsBinding.inflate(getLayoutInflater());
-            final Dialog dialog = new Dialog(home);
-            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-            binding.setVs(homeShelf);
-            binding.setHome(home);
-            homeShelf.set("arrow_configurator", false);
-            dialog.setContentView(binding.getRoot());
-            dialog.show();
-            return false;
-        });
 
         //findViewById(R.id.home_layout_holder).setBackgroundColor(getCol(X.color_home_chart_background));
         this.dexbridgeBattery = (TextView) findViewById(R.id.textBridgeBattery);
@@ -912,47 +894,11 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         }
 
         if (!isSensorActive) {
-            // Define a variable (notConnectedToG6Yet) that is only true if Native G6 is chosen, but, transmitter days is unknown or not synced yet.
-            boolean notConnectedToG6Yet = DexCollectionType.getDexCollectionType() == DexcomG5 && (DexTimeKeeper.getTransmitterAgeInDays(getTransmitterID()) == -1 || !DexSyncKeeper.isReady(getTransmitterID()));
-            if (/*notConnectedToG6Yet ||*/ DexCollectionType.isG7()) { // Only if G6 has been selected and transmitter is not synced yet, or if G7 has been selected.
+            if (DexCollectionType.isG7()) {
                 notificationText.setText(R.string.wait_to_connect);
             }
 
             displayCurrentInfo(); // update the display even with no sensor to clear old data
-
-            if ((dialog == null) || (!dialog.isShowing())) {
-                if (!Experience.gotData() && Experience.backupAvailable() && JoH.ratelimit("restore-backup-prompt", 10)) {
-//                    final AlertDialog.Builder builder = new AlertDialog.Builder(this);
-//                    final Context context = this;
-//                    builder.setTitle(gs(R.string.restore_backup));
-//                    builder.setMessage(gs(R.string.do_you_want_to_restore_the_backup_file_) + Pref.getString("last-saved-database-zip", "ERROR").replaceFirst("^.*/", ""));
-//                    builder.setNegativeButton(gs(R.string.no), (dialog, which) -> dialog.dismiss());
-//                    builder.setPositiveButton(gs(R.string.restore), (dialog, which) -> {
-//                        dialog.dismiss();
-//                        startActivity(new Intent(context, ImportDatabaseActivity.class).putExtra("importit", Pref.getString("last-saved-database-zip", "")).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-//                    });
-//                    dialog = builder.create();
-//                    dialog.show();
-                } else {
-                    if (!Experience.gotData() && !QuickSettingsDialogs.isDialogShowing() && !notConnectedToG6Yet && JoH.ratelimit("start-sensor_prompt", 20)) {
-                        // Show the start sensor prompt only if G6 is not selected or the G6 transmitter is synchronized.
-                        final AlertDialog.Builder builder = new AlertDialog.Builder(this);
-                        final Context context = this;
-                        builder.setTitle(getString(R.string.start_sensor) + "?");
-                        builder.setMessage(String.format(gs(R.string.start_sensor_confirmation), DexCollectionType.getBestCollectorHardwareName()));
-                        builder.setNegativeButton(gs(R.string.change_settings), (dialog, which) -> {
-                            dialog.dismiss();
-                            startActivity(new Intent(context, Preferences.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                        });
-                        builder.setPositiveButton(R.string.start_sensor, (dialog, which) -> {
-                            dialog.dismiss();
-                            startActivity(new Intent(context, StartNewSensor.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                        });
-                        dialog = builder.create();
-                        dialog.show();
-                    }
-                }
-            }
             return;
         }
 
@@ -1176,22 +1122,13 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
             if (!displayCurrentInfoFromReading(lastBgReading, predictive)) {
                 currentBgValueText.setText("");
                 display_delta = "";
-                if (itr != null) {
-                    itr.update(null); // hide graphical arrow
-                }
             }
         } else {
             currentBgValueText.setText(""); // clear value if no reading
             display_delta = "";
         }
 
-        if (Pref.getBoolean("extra_status_line", false)) {
-            extraStatusLineText.setText(StatusLine.extraStatusLine());
-            extraStatusLineText.setVisibility(View.VISIBLE);
-        } else {
-            extraStatusLineText.setText("");
             extraStatusLineText.setVisibility(View.GONE);
-        }
     }
 
     // TODO consider moving this out of Home
@@ -1262,12 +1199,12 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
                 if ((lastBgReading.hide_slope) || (bg_from_filtered)) {
                     slope_arrow = "";
                 }
-                currentBgValueText.setText(stringEstimate + (itr == null ? " " + slope_arrow : ""));
+                currentBgValueText.setText(stringEstimate + " " + slope_arrow);
             } else {
                 // old depreciated prediction
                 estimate = BgReading.activePrediction();
                 String stringEstimate = bgGraphBuilder.unitized_string(estimate);
-                currentBgValueText.setText(stringEstimate + (itr == null ? " " + BgReading.activeSlopeArrow() : ""));
+                currentBgValueText.setText(stringEstimate + " " + BgReading.activeSlopeArrow());
             }
             if (extrastring.length() > 0)
                 currentBgValueText.setText(extrastring + currentBgValueText.getText());
@@ -1289,9 +1226,9 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
                 currentBgValueText.setTextSize(25);
         }
 
-        if (itr != null) {
-            itr.update((lastBgReading.hide_slope || hide_slope) ? null : dg.slope * 60000);
-        }
+//        if (itr != null) {
+//            itr.update((lastBgReading.hide_slope || hide_slope) ? null : dg.slope * 60000);
+//        }
 
         // do we actually need to do this query here if we again do it in unitizedDeltaString
         List<BgReading> bgReadingList = BgReading.latest(2, false);
@@ -1318,12 +1255,6 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         } else {
             currentBgValueText.setTextColor(getCol(ColorCache.X.color_inrange_bg_values));
         }
-
-        // TODO this should be made more efficient probably
-        if (Pref.getBooleanDefaultFalse("display_glucose_from_plugin") && (PluggableCalibration.getCalibrationPluginFromPreferences() != null)) {
-            currentBgValueText.setText(getString(R.string.p_in_circle) + currentBgValueText.getText()); // adds warning P in circle icon
-        }
-
         return true;
     }
 
@@ -1443,41 +1374,25 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
 
     public void showArrowConfigurator(View v, boolean show, boolean refresh) {
 
-        if (homeShelf.get("arrow_configurator") && show) {
-            show = false; // hide on second click of spanner
-        }
+//        if (homeShelf.get("arrow_configurator") && show) {
+//            show = false; // hide on second click of spanner
+//        }
 
-        homeShelf.set("arrow_configurator", show);
-        try {
-            final View configurator = itr.getConfigurator();
-            try {
-                ((ViewGroup) configurator.getParent()).removeView(configurator);
-            } catch (NullPointerException e) {
-                // not yet assigned
-            }
-            final ViewGroup parent = (ViewGroup) v.getParent().getParent();
-            parent.removeView(configurator);
-            if (show && configurator != null) {
-                parent.addView(configurator);
-            }
-        } catch (NullPointerException e) {
-            // not instantiated
-        }
+//        homeShelf.set("arrow_configurator", show);
         if (refresh) {
             staticRefreshBGCharts();
         }
     }
 
     public int arrowSelectionCurrent() {
-        return TrendArrowFactory.getArrayPosition();
+        return 0;
     }
 
     public void arrowSelectionChanged(AdapterView<?> parentView, View selectedItemView, int position, long id) {
-        if (TrendArrowFactory.setType(position)) {
-            showArrowConfigurator(selectedItemView, false, false);
-            itr = null;
-            showArrowConfigurator(selectedItemView, true, true);
-        }
+//        if (TrendArrowFactory.setType(position)) {
+//            showArrowConfigurator(selectedItemView, false, false);
+//            showArrowConfigurator(selectedItemView, true, true);
+//        }
     }
 
     public static PendingIntent getHomePendingIntent() {

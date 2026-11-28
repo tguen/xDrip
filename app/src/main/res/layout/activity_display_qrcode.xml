@@ -81,13 +81,12 @@
 
 
                 <Button
-                    app:showIfTrue="@{prefs.getbool(`desert_sync_enabled`)}"
+                    android:visibility="gone"
                     android:id="@+id/button44"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_marginTop="28dp"
                     android:layout_weight="1"
-                    android:onClick="desertSyncSettings"
                     android:text="@string/set_up_desert_sync_follower" />
 
                 <Button

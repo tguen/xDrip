@@ -12,11 +12,12 @@ import android.util.Pair;
 import android.view.View;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.preference.PreferenceManager;
+
 import com.eveningoutpost.dexdrip.AddCalibration;
 import com.eveningoutpost.dexdrip.Home;
 import com.eveningoutpost.dexdrip.R;
-import com.eveningoutpost.dexdrip.calibrations.CalibrationAbstract;
-import com.eveningoutpost.dexdrip.calibrations.PluggableCalibration;
 import com.eveningoutpost.dexdrip.models.BgReading;
 import com.eveningoutpost.dexdrip.models.BloodTest;
 import com.eveningoutpost.dexdrip.models.Calibration;
@@ -53,8 +54,6 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import androidx.annotation.NonNull;
-import androidx.preference.PreferenceManager;
 import lecho.lib.hellocharts.ILog;
 import lecho.lib.hellocharts.formatter.LineChartValueFormatter;
 import lecho.lib.hellocharts.formatter.SimpleLineChartValueFormatter;
@@ -1007,11 +1006,12 @@ public class BgGraphBuilder {
             final boolean interpret_raw = prefs.getBoolean("interpret_raw", false);
             final boolean show_filtered = prefs.getBoolean("show_filtered_curve", false) && has_filtered;
             final boolean predict_lows = prefs.getBoolean("predict_lows", true);
-            final boolean show_plugin = prefs.getBoolean("plugin_plot_on_graph", false);
+//            final boolean show_plugin = prefs.getBoolean("plugin_plot_on_graph", false);
             final boolean glucose_from_plugin = prefs.getBoolean("display_glucose_from_plugin", false);
-            final boolean illustrate_backfilled_data = prefs.getBoolean("illustrate_backfilled_data", false);
-            final boolean illustrate_remote_data = prefs.getBoolean("illustrate_remote_data", false);
+//            final boolean illustrate_backfilled_data = prefs.getBoolean("illustrate_backfilled_data", false);
+//            final boolean illustrate_remote_data = prefs.getBoolean("illustrate_remote_data", false);
 
+            /*
             final CalibrationAbstract plugin = (show_plugin) ? PluggableCalibration.getCalibrationPluginFromPreferences() : null;
             CalibrationAbstract.CalibrationData cd = (plugin != null) ? plugin.getCalibrationData() : null;
             int cdposition = 0;
@@ -1019,10 +1019,12 @@ public class BgGraphBuilder {
             if ((glucose_from_plugin) && (cd != null)) {
                 plugin_adjusted = true; // plugin will be adjusting data
             }
+            */
 
             for (final BgReading bgReading : bgReadings) {
                 // jamorham special
 
+                /*
                 if ((cd != null) && (calibrations.size() > 0)) {
 
                     while ((bgReading.timestamp < calibrations.get(cdposition).timestamp) || (calibrations.get(cdposition).slope == 0)) {
@@ -1053,6 +1055,7 @@ public class BgGraphBuilder {
                     bgReading.calculated_value = plugin.getGlucoseFromBgReading(bgReading, cd);
                     bgReading.filtered_calculated_value = plugin.getGlucoseFromFilteredBgReading(bgReading, cd);
                 }
+                */
 
                 if ((show_filtered) && (bgReading.filtered_calculated_value > 0) && (bgReading.filtered_calculated_value != bgReading.calculated_value)) {
                     filteredValues.add(new HPointValue((double) ((bgReading.timestamp - timeshift) / FUZZER), (float) unitized(Math.min(bgReading.filtered_calculated_value, BgReading.BG_READING_MAXIMUM_VALUE))));
@@ -1066,9 +1069,11 @@ public class BgGraphBuilder {
                 if ((interpret_raw && (bgReading.raw_calculated > 0))) {
                     rawInterpretedValues.add(new HPointValue((double) (bgReading.timestamp / FUZZER), (float) unitized(Math.min(bgReading.raw_calculated, BgReading.BG_READING_MAXIMUM_VALUE))));
                 }
+                /*
                 if ((!glucose_from_plugin) && (plugin != null) && (cd != null)) {
                     pluginValues.add(new HPointValue((double) (bgReading.timestamp / FUZZER), (float) unitized(Math.min(plugin.getGlucoseFromBgReading(bgReading, cd), BgReading.BG_READING_MAXIMUM_VALUE))));
                 }
+                */
                 if (bgReading.ignoreForStats) {
                     if (unitized(bgReading.calculated_value) <= defaultMaxY) { // Don't display value marked as bad if greater than the default Max (defaultMaxY)
                         badValues.add(new HPointValue((double) (bgReading.timestamp / FUZZER), (float) unitized(bgReading.calculated_value)));
@@ -1086,12 +1091,14 @@ public class BgGraphBuilder {
                     lowValues.add(new HPointValue((double) (bgReading.timestamp / FUZZER), (float) unitized(40)));
                 }
 
+                /*
                 if (illustrate_backfilled_data && bgReading.calculated_value > 13 && bgReading.calculated_value < 400 && bgReading.isBackfilled()) {
                     backfillValues.add(bgReadingToPoint(bgReading));
                 }
                 if (illustrate_remote_data && bgReading.calculated_value > 13 && bgReading.calculated_value < 400 && bgReading.isRemote()) {
                     remoteValues.add(bgReadingToPoint(bgReading));
                 }
+                */
 
                 avg2counter++;
                 avg2value += bgReading.calculated_value;

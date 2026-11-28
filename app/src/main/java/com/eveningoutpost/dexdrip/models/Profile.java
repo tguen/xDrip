@@ -1,12 +1,11 @@
 package com.eveningoutpost.dexdrip.models;
 
 import android.content.SharedPreferences;
-import androidx.preference.PreferenceManager;
 import android.util.Log;
 
+import androidx.preference.PreferenceManager;
+
 import com.eveningoutpost.dexdrip.Home;
-import com.eveningoutpost.dexdrip.utilitymodels.Constants;
-import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.profileeditor.ProfileEditor;
 import com.eveningoutpost.dexdrip.profileeditor.ProfileItem;
 import com.eveningoutpost.dexdrip.xdrip;
@@ -134,16 +133,7 @@ public class Profile {
         the_carb_ratio = value; // g per unit
     }
 
-    static double getLiverSensRatio(long when) {
-        return 2.0;
-    }
-
     public static void validateTargetRange() {
-        final double default_target_glucose = tolerantParseDouble(Pref.getString("plus_target_range", Double.toString(5.5 / scale_factor)));
-        if (default_target_glucose > tolerantParseDouble(Pref.getString("highValue", Double.toString(5.5 / scale_factor)))) {
-            Pref.setString("plus_target_range", JoH.qs(default_target_glucose * Constants.MGDL_TO_MMOLL, 1));
-            UserError.Log.i(TAG, "Converted initial value of target glucose to mmol");
-        }
     }
 
     static double getTargetRangeInMmol(long when) {
@@ -152,7 +142,8 @@ public class Profile {
     }
 
     public static double getTargetRangeInUnits(double when) {
-        return tolerantParseDouble(Pref.getString("plus_target_range", Double.toString(5.5 / scale_factor)));
+        return 0;
+//        return tolerantParseDouble(Pref.getString("plus_target_range", Double.toString(5.5 / scale_factor)));
         //return getTargetRangeInMmol(when) * scale_factor; // TODO deal with rounding errors here? (3 decimal places?)
     }
 
@@ -224,6 +215,7 @@ public class Profile {
                 Home.toaststatic("Invalid carb absorption rate");
             }
         }
+        /*
         try {
             Profile.setInsulinActionTimeDefault(tolerantParseDouble(prefs.getString("xplus_insulin_dia", "3.0")));
         } catch (Exception e) {
@@ -231,6 +223,7 @@ public class Profile {
                 Home.toaststatic("Invalid insulin action time");
             }
         }
+        */
         profileItemList = null;
         populateProfile();
         preferences_loaded = true;

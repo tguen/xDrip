@@ -6,6 +6,8 @@ import android.os.AsyncTask;
 import android.os.PowerManager;
 import android.provider.BaseColumns;
 
+import androidx.preference.PreferenceManager;
+
 import com.activeandroid.Model;
 import com.activeandroid.annotation.Column;
 import com.activeandroid.annotation.Table;
@@ -15,7 +17,6 @@ import com.activeandroid.util.SQLiteUtils;
 import com.eveningoutpost.dexdrip.BestGlucose;
 import com.eveningoutpost.dexdrip.Home;
 import com.eveningoutpost.dexdrip.R;
-import com.eveningoutpost.dexdrip.calibrations.CalibrationAbstract;
 import com.eveningoutpost.dexdrip.importedlibraries.dexcom.records.EGVRecord;
 import com.eveningoutpost.dexdrip.importedlibraries.dexcom.records.SensorRecord;
 import com.eveningoutpost.dexdrip.messages.BgReadingMessage;
@@ -48,11 +49,8 @@ import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
-import androidx.preference.PreferenceManager;
 import lombok.val;
 
-import static com.eveningoutpost.dexdrip.calibrations.PluggableCalibration.getCalibrationPluginFromPreferences;
-import static com.eveningoutpost.dexdrip.calibrations.PluggableCalibration.newCloseSensorData;
 import static com.eveningoutpost.dexdrip.evaluators.PersistentHigh.persistentHighThreshold;
 import static com.eveningoutpost.dexdrip.g5model.Ob1G5StateMachine.shortTxId;
 import static com.eveningoutpost.dexdrip.importedlibraries.dexcom.Dex_Constants.TREND_ARROW_VALUES.NOT_COMPUTABLE;
@@ -76,7 +74,6 @@ public class BgReading extends Model {
     public static final int BG_READING_MINIMUM_VALUE = 39;
     public static final int BG_READING_MAXIMUM_VALUE = 400;
 
-    private static volatile long earliest_backfill = 0;
 
     @Column(name = "sensor", index = true)
     public Sensor sensor;
@@ -579,7 +576,7 @@ public class BgReading extends Model {
                 Log.d(TAG, "Create lastBgReading.calibration_flag=" + lastBgReading.calibration_flag + " bgReading.timestamp: " + JoH.dateTimeText(bgReading.timestamp) + " lastBgReading.timestamp: " + JoH.dateTimeText(lastBgReading.timestamp) + " lastBgReading.calibration.timestamp: " + JoH.dateTimeText(lastBgReading.calibration.timestamp));
                 if (lastBgReading.calibration_flag == true && ((lastBgReading.timestamp + (60000 * 20)) > bgReading.timestamp) && ((lastBgReading.calibration.timestamp + (60000 * 20)) > bgReading.timestamp)) {
                     lastBgReading.calibration.rawValueOverride(BgReading.weightedAverageRaw(lastBgReading.timestamp, bgReading.timestamp, lastBgReading.calibration.timestamp, lastBgReading.age_adjusted_raw_value, bgReading.age_adjusted_raw_value), xdrip.getAppContext());
-                    newCloseSensorData();
+//                    PluggableCalibration.newCloseSensorData();
                 }
             }
 
@@ -594,24 +591,8 @@ public class BgReading extends Model {
                 bgReading.filtered_calculated_value = 0;
                 bgReading.hide_slope = true;
             } else {
-
-                // calculate glucose number from raw
-                final CalibrationAbstract.CalibrationData pcalibration;
-                final CalibrationAbstract plugin = getCalibrationPluginFromPreferences(); // make sure do this only once
-
-                if ((plugin != null) && ((pcalibration = plugin.getCalibrationData()) != null) && (Pref.getBoolean("use_pluggable_alg_as_primary", false))) {
-                    Log.d(TAG, "USING CALIBRATION PLUGIN AS PRIMARY!!!");
-                    if (plugin.isCalibrationSane(pcalibration)) {
-                        bgReading.calculated_value = (pcalibration.slope * bgReading.age_adjusted_raw_value) + pcalibration.intercept;
-                        bgReading.filtered_calculated_value = (pcalibration.slope * bgReading.ageAdjustedFiltered()) + pcalibration.intercept;
-                    } else {
-                        UserError.Log.wtf(TAG, "Calibration plugin failed intercept sanity check: " + pcalibration.toS());
-                        Home.toaststaticnext("Calibration plugin failed intercept sanity check");
-                    }
-                } else {
                     bgReading.calculated_value = ((calibration.slope * bgReading.age_adjusted_raw_value) + calibration.intercept);
                     bgReading.filtered_calculated_value = ((calibration.slope * bgReading.ageAdjustedFiltered()) + calibration.intercept);
-                }
 
                 updateCalculatedValueToWithinMinMax(bgReading);
             }

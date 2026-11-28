@@ -22,11 +22,9 @@ public class StatsResult {
     private final int above;
     private int backfilledNativeG5 = -1;
     private double total_carbs = -1;
-    private double total_insulin = -1;
     private double stdev = -1;
     private double GVI = -1;
     private double PGS = -1;
-    private int total_steps = -1;
     private final double avg;
     private final boolean mgdl;
     private final long from;
@@ -178,29 +176,11 @@ public class StatsResult {
     }
 
     public double getTotal_insulin() {
-        if (total_insulin < 0) {
-            Cursor cursor = Cache.openDatabase().rawQuery("select sum(insulin) from treatments  where timestamp >= " + from + " AND timestamp <= " + to, null);
-            cursor.moveToFirst();
-            total_insulin = cursor.getDouble(0);
-            cursor.close();
-        }
-        return total_insulin;
+        return 0;
     }
 
     public int getTotal_steps() {
-        if (total_steps < 0) {
-            Cursor cursor = Cache.openDatabase().rawQuery("select sum(t.metric)\n" +
-                    "from PebbleMovement t\n" +
-                    "inner join (\n" +
-                    "    select metric, max(timestamp) as MaxDate\n" +
-                    "    from PebbleMovement\n" +
-                    "    group by date(timestamp/1000,'unixepoch','localtime') \n" +
-                    ") tm on t.metric = tm.metric and t.timestamp = tm.MaxDate  where timestamp >= " + from + " AND timestamp <= " + to, null);
-            cursor.moveToFirst();
-            total_steps = cursor.getInt(0);
-            cursor.close();
-        }
-        return total_steps;
+        return 0;
     }
 
     public int getTotalReadings(){

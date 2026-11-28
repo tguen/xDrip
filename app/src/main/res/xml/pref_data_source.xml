@@ -118,6 +118,7 @@
                     android:summary="@string/summary_dex_specified_slot"
                     android:title="@string/title_dex_specified_slot" />
             </PreferenceCategory>
+            <!--
             <PreferenceCategory
                 android:key="dex_battery_category"
                 android:title="@string/title_g5g6_battery_options">
@@ -127,7 +128,7 @@
                     android:defaultValue="300"
                     android:numeric="integer" />
             </PreferenceCategory>
-
+            -->
         </PreferenceScreen>
 
     </PreferenceCategory>
