@@ -58,7 +58,6 @@ public class BestGlucose {
         public String delta_name = "";
         public String extra_string = "";
         public String plugin_name = ""; // plugin which generated this data
-        public boolean from_plugin = false; // whether a plugin was used
 
 
         // Display getters - built in caching where appropriate

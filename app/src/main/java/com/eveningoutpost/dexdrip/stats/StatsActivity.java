@@ -10,23 +10,21 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentStatePagerAdapter;
+import androidx.viewpager.widget.ViewPager;
+
 import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utils.ActivityWithMenu;
 
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentStatePagerAdapter;
-import androidx.viewpager.widget.ViewPager;
-
 import static com.eveningoutpost.dexdrip.R.id.pager;
 
 
 public class StatsActivity extends ActivityWithMenu {
-
-    //public static final String MENU_NAME = "Statistics";
     public static final int TODAY = 0;
     public static final int YESTERDAY = 1;
     public static final int D7 = 2;
@@ -36,13 +34,9 @@ public class StatsActivity extends ActivityWithMenu {
     StatisticsPageAdapter mStatisticsPageAdapter;
     ViewPager mViewPager;
     TextView[] indicationDots;
-    private Button buttonTD;
-    private Button buttonYTD;
     private Button button7d;
     private Button button30d;
     private Button button90d;
-    MenuItem menuItem;
-    MenuItem menuItem2;
     MenuItem menuItem3;
     MenuItem menuItem4;
     MenuItem menuItem5;
@@ -50,10 +44,6 @@ public class StatsActivity extends ActivityWithMenu {
     MenuItem menuItem7;
     MenuItem menuItem8;
     MenuItem menuItem9;
-    private View decorView;
-    private String stateString;
-    private static final String SHOW_STATISTICS_FULL_SCREEN = "show_statistics_full_screen";
-    public static final String SHOW_STATISTICS_PRINT_COLOR = "show_statistics_print_color";
     public static final String SHOW_STATISTICS_Absolutes = "show_statistics_absolutes";
     public static final String SHOW_STATISTICS_Median_BG = "show_statistics_median";
     public static final String SHOW_STATISTICS_A1C = "show_statistics_a1cestimate";
@@ -61,7 +51,7 @@ public class StatsActivity extends ActivityWithMenu {
     public static final String SHOW_STATISTICS_Rel_SD = "show_statistics_relsd";
     public static final String SHOW_STATISTICS_GVI = "show_statistics_gvi";
     public static final String SHOW_STATISTICS_PGS = "show_statistics_pgs";
-    private static final String TAG = "Statistics";
+    private static final String TAG = StatsActivity.class.getSimpleName();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,25 +59,12 @@ public class StatsActivity extends ActivityWithMenu {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_statistics);
         JoH.fixActionBar(this);
-        decorView = getWindow().getDecorView();
-        assignButtonNames();
+        button7d = findViewById(R.id.button_stats_7d);
+        button30d = findViewById(R.id.button_stats_30d);
+        button90d = findViewById(R.id.button_stats_90d);
         initPagerAndIndicator();
         setButtonColors();
         registerButtonListeners();
-
-        if (JoH.ratelimit("statistics-startup",5)) showStartupInfo();
-
-    }
-
-    private void showStartupInfo() {
-    }
-
-    private void assignButtonNames() {
-        buttonTD = (Button) findViewById(R.id.button_stats_today);
-        buttonYTD = (Button) findViewById(R.id.button_stats_yesterday);
-        button7d = (Button) findViewById(R.id.button_stats_7d);
-        button30d = (Button) findViewById(R.id.button_stats_30d);
-        button90d = (Button) findViewById(R.id.button_stats_90d);
     }
 
     private void initPagerAndIndicator() {
@@ -134,43 +111,14 @@ public class StatsActivity extends ActivityWithMenu {
     }
 
     void setButtonColors() {
-
-        switch (state)
-        {
-            case TODAY:
-                stateString = "Today";
-                break;
-            case YESTERDAY:
-                stateString = "Yesterday";
-                break;
-            case D7:
-                stateString = "7 days";
-                break;
-            case D30:
-                stateString = "30 days";
-                break;
-            case D90:
-                stateString = "90 days";
-                break;
-        }
-
         ColorStateList csl = new ColorStateList(new int[][]{new int[0]}, new int[]{0xFF606060});
-        buttonTD.setBackgroundTintList(csl);
-        buttonYTD.setBackgroundTintList(csl);
         button7d.setBackgroundTintList(csl);
         button30d.setBackgroundTintList(csl);
         button90d.setBackgroundTintList(csl);
+
         TextView statsTimePeriodLabelText = findViewById(R.id.stats_time_period_label);
         csl = new ColorStateList(new int[][]{new int[0]}, new int[]{0xFFAA0000});
         switch (state) {
-            case TODAY:
-                buttonTD.setBackgroundTintList(csl);
-                statsTimePeriodLabelText.setText(R.string.today);
-                break;
-            case YESTERDAY:
-                buttonYTD.setBackgroundTintList(csl);
-                statsTimePeriodLabelText.setText(R.string.yesterday);
-                break;
             case D7:
                 button7d.setBackgroundTintList(csl);
                 statsTimePeriodLabelText.setText(R.string.last_7_days);
@@ -190,8 +138,6 @@ public class StatsActivity extends ActivityWithMenu {
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_statistics, menu);
 
-        menuItem = menu.findItem(R.id.action_toggle_fullscreen);
-        menuItem2 = menu.findItem(R.id.action_toggle_printing);
         menuItem3 = menu.findItem(R.id.action_show_absolutes);
         menuItem4 = menu.findItem(R.id.action_show_median);
         menuItem5 = menu.findItem(R.id.action_show_a1cestimate);
@@ -214,8 +160,6 @@ public class StatsActivity extends ActivityWithMenu {
     }
 
     private void updateMenuChecked() {
-        menuItem.setChecked(Pref.getBoolean(SHOW_STATISTICS_FULL_SCREEN, false));
-        menuItem2.setChecked(Pref.getBoolean(SHOW_STATISTICS_PRINT_COLOR, false));
         menuItem3.setChecked(Pref.getBoolean(SHOW_STATISTICS_Absolutes, false));
         menuItem4.setChecked(Pref.getBoolean(SHOW_STATISTICS_Median_BG, false));
         menuItem5.setChecked(Pref.getBoolean(SHOW_STATISTICS_A1C, false));
@@ -231,13 +175,6 @@ public class StatsActivity extends ActivityWithMenu {
     }
 
     private void fullScreenHandler(boolean recreate)
-    {
-    }
-
-    public void toggleStatisticsFullScreenMode(MenuItem m)
-    {
-    }
-    public void toggleStatisticsPrintingMode(MenuItem m)
     {
     }
 
@@ -290,51 +227,25 @@ public class StatsActivity extends ActivityWithMenu {
         updateMenuChecked();
     }
 
-    public void statisticsDisableFullScreen(View v)
-    {
-        toggleStatisticsFullScreenMode(null);
-    }
-    public void  statisticsShare(View v)
-    {
-    }
-
-    public void statisticsShare(MenuItem m)
-    {
-    }
-
 
     private void registerButtonListeners() {
 
-        View.OnClickListener myListener = new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-
-                if (v == buttonTD) {
-                    state = TODAY;
-                } else if (v == buttonYTD) {
-                    state = YESTERDAY;
-                } else if (v == button7d) {
-                    state = D7;
-                } else if (v == button30d) {
-                    state = D30;
-                } else if (v == button90d) {
-                    state = D90;
-                }
-
-                Log.d("DrawStats", "button pressed, invalidating");
-                mStatisticsPageAdapter.notifyDataSetChanged();
-                mViewPager.invalidate();
-                setButtonColors();
-
+        View.OnClickListener myListener = v -> {
+            if (v == button7d) {
+                state = D7;
+            } else if (v == button30d) {
+                state = D30;
+            } else if (v == button90d) {
+                state = D90;
             }
+            Log.d("DrawStats", "button pressed, invalidating");
+            mStatisticsPageAdapter.notifyDataSetChanged();
+            mViewPager.invalidate();
+            setButtonColors();
         };
-        buttonTD.setOnClickListener(myListener);
-        buttonYTD.setOnClickListener(myListener);
         button7d.setOnClickListener(myListener);
         button30d.setOnClickListener(myListener);
         button90d.setOnClickListener(myListener);
-
-
     }
 
     @Override

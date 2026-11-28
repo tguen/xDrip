@@ -169,7 +169,6 @@ public class Ob1G5CollectionService extends G5BaseService {
     private static final String OB1G5_STATESTORE = "ob1-state-store-";
     private static final String OB1G5_STATESTORE_TIME = "ob1-state-store-time";
     private static final int DEFAULT_AUTOMATA_DELAY = 100;
-    private static final String BUGGY_SAMSUNG_ENABLED = "buggy-samsung-enabled";
     private static final String STOP_SCAN_TASK_ID = "ob1-g5-scan-timeout_scan";
     private static final String KEKS = "keks";
     private static final String KEKS_ONE = "keks1_";
@@ -317,7 +316,7 @@ public class Ob1G5CollectionService extends G5BaseService {
     }
 
     private static boolean specialPairingWorkaround() {
-        return Pref.getBooleanDefaultFalse("ob1_special_pairing_workaround");
+        return false;
     }
 
     private static boolean getTrustAutoConnect() {
@@ -824,22 +823,7 @@ public class Ob1G5CollectionService extends G5BaseService {
 
     // should this service be running? Used to decide when to shut down
     private static boolean shouldServiceRun() {
-//        if (!Pref.getBooleanDefaultFalse(OB1G5_PREFS)) return false;
-        if (!(DexCollectionType.getDexCollectionType() == DexcomG5)) return false;
-
-        if (!android_wear) {
-            if (Home.get_forced_wear()) {
-                if (JoH.quietratelimit("forced-wear-notice", 3))
-                    UserError.Log.d(TAG, "Not running due to forced wear");
-                return false;
-            }
-
-        } else {
-            // android wear code
-            if (!PersistentStore.getBoolean(CollectionServiceStarter.pref_run_wear_collector))
-                return false;
-        }
-        return true;
+        return DexCollectionType.getDexCollectionType() == DexcomG5;
     }
 
     public static synchronized boolean isDeviceLocallyBonded() {
@@ -1671,7 +1655,7 @@ public class Ob1G5CollectionService extends G5BaseService {
             final String ref = "last-ob1-data-" + transmitterID;
             if (PersistentStore.getLong(ref) == 0) {
                 PersistentStore.setLong(ref, timestamp);
-                if (!android_wear) JoH.playResourceAudio(R.raw.labbed_musical_chime);
+                JoH.playResourceAudio(R.raw.labbed_musical_chime);
             }
         }
         static_last_timestamp = timestamp;
@@ -2350,7 +2334,6 @@ public class Ob1G5CollectionService extends G5BaseService {
         final VersionRequestRxMessage vr = (VersionRequestRxMessage) Ob1G5StateMachine.getFirmwareXDetails(tx_id, 0);
         try {
             if ((vr != null) && (vr.firmware_version_string.length() > 0)) {
-
                 if (get_engineering_mode()) {
                     if (vr1 != null && !vr.firmware_version_string.equals(vr1.firmware_version_string)) {
                         l.add(new StatusItem("2nd Firmware Version", vr.firmware_version_string, FirmwareCapability.isG6Rev2(vr.firmware_version_string) ? NOTICE : NORMAL));
@@ -2374,12 +2357,7 @@ public class Ob1G5CollectionService extends G5BaseService {
         long last_battery_query = PersistentStore.getLong(G5_BATTERY_FROM_MARKER + tx_id);
         if (getBatteryStatusNow) {
             l.add(new StatusItem("Battery Status Request Queued", "Will attempt to read battery status on next sensor reading", NOTICE, "long-press",
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            getBatteryStatusNow = false;
-                        }
-                    }));
+                    () -> getBatteryStatusNow = false));
             bat_request_shown_already = true;
         }
 
@@ -2392,25 +2370,17 @@ public class Ob1G5CollectionService extends G5BaseService {
         }
 
         if ((bt != null) && (last_battery_query > 0)) {
+            UserError.Log.uel(TAG, "Ob1DexTransmitterBattery");
+
             Ob1DexTransmitterBattery parsedBattery = new Ob1DexTransmitterBattery(tx_id, bt, vr);
 
             if (!bat_request_shown_already) { // Only if we have not already requested an update.
                 if (battery0VException) {
                     l.add(new StatusItem("Battery status unavailable", "tap to request update", NORMAL, "long-press",
-                            new Runnable() {
-                                @Override
-                                public void run() {
-                                    getBatteryStatusNow = true;
-                                }
-                            }));
+                            () -> getBatteryStatusNow = true));
                 } else {
                     l.add(new StatusItem("Battery Last queried", JoH.niceTimeSince(last_battery_query) + " " + "ago", NORMAL, "long-press",
-                            new Runnable() {
-                                @Override
-                                public void run() {
-                                    getBatteryStatusNow = true;
-                                }
-                            }));
+                            () -> getBatteryStatusNow = true));
                 }
             }
             if (vr != null) {
@@ -2453,12 +2423,7 @@ public class Ob1G5CollectionService extends G5BaseService {
         } else {
             if (!bat_request_shown_already) { // Only if we have not already requested an update
                 l.add(new StatusItem("Battery status unavailable", "tap to request update", NORMAL, "long-press",
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                getBatteryStatusNow = true;
-                            }
-                        }));
+                        () -> getBatteryStatusNow = true));
             }
         }
 

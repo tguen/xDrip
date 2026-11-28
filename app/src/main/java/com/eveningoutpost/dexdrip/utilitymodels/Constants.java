@@ -19,7 +19,6 @@ public class Constants {
     public static final long MONTH_IN_MS = DAY_IN_MS * 30;
     public static final long YEAR_IN_MS = DAY_IN_MS * 365;
 
-    public static final double LIBRE_MULTIPLIER = 117.64705; // to match (raw/8.5)*1000
 
     /* Configuration parameters */
 
@@ -40,7 +39,6 @@ public class Constants {
     public static final int G5_SENSOR_STARTED = 1012;
     public static final int G5_SENSOR_RESTARTED = 1013;
     public static final int G6_DEFAULTS_MESSAGE = 1014;
-    public static final int GET_PHONE_READ_PERMISSION = 1023;
 
     public static final int ZXING_CAM_REQ_CODE = 49374;
     public static final int ZXING_FILE_REQ_CODE = 49375; // This is created by just incrementing the existing camera scan code from the zxing package
@@ -48,8 +46,6 @@ public class Constants {
     public static final int OUT_OF_RANGE_GLUCOSE_ENTRY_ID = 2004; // Preference setting out of range
 
     // increments from this start number
-    public static final int INCOMPATIBLE_BASE_ID = 5000;
-    public static final int COMPATIBLE_BASE_ID = 6000;
     public static final int DEX_BASE_ID = 6400;
     public static final int SETTINGS_INADVISABLE_BASE_ID = 7000;
 

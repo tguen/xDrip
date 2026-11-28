@@ -721,6 +721,7 @@ public class Ob1G5StateMachine {
                     final PacketShop data_packet = classifyPacket(bytes);
                     switch (data_packet.type) {
                         case SensorRxMessage:
+                            UserError.Log.uel(TAG, "SensorRxMessage");
 
                             try {
                                 checkVersionAndBattery(parent, connection);
@@ -733,6 +734,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case VersionRequest1RxMessage:
+                            UserError.Log.uel(TAG, "VersionRequest1RxMessage");
+
                             if (!setStoredFirmwareBytes(getTransmitterID(), 1, bytes, true)) {
                                 UserError.Log.e(TAG, "Could not save out firmware version!");
                             }
@@ -743,6 +746,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case VersionRequestRxMessage:
+                            UserError.Log.uel(TAG, "VersionRequestRxMessage");
+
                             if (!setStoredFirmwareBytes(getTransmitterID(), 0, bytes, true)) {
                                 UserError.Log.e(TAG, "Could not save out firmware version!");
                             }
@@ -753,6 +758,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case VersionRequest2RxMessage:
+                            UserError.Log.uel(TAG, "VersionRequest2RxMessage");
+
                             final boolean rev2Type = ((VersionRequest2RxMessage) data_packet.msg).isType2();
                             if (!setStoredFirmwareBytes(getTransmitterID(), rev2Type ? 3 : 2, bytes, true)) {
                                 UserError.Log.e(TAG, "Could not save out firmware version!");
@@ -765,6 +772,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case BatteryInfoRxMessage:
+                            UserError.Log.uel(TAG, "BatteryInfoRxMessage");
+
                             if (!setStoredBatteryBytes(getTransmitterID(), bytes)) {
                                 UserError.Log.e(TAG, "Could not save out battery data!");
                             } else {
@@ -776,6 +785,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case SessionStartRxMessage:
+                            UserError.Log.uel(TAG, "SessionStartRxMessage");
+
                             final SessionStartRxMessage session_start = (SessionStartRxMessage) data_packet.msg;
                             if (session_start.isOkay()) {
                                 // TODO persist this
@@ -829,6 +840,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case SessionStopRxMessage:
+                            UserError.Log.uel(TAG, "SessionStopRxMessage");
+
                             final SessionStopRxMessage session_stop = (SessionStopRxMessage) data_packet.msg;
                             if (session_stop.isOkay()) {
                                 // TODO persist this
@@ -850,6 +863,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case GlucoseRxMessage:
+                            UserError.Log.uel(TAG, "GlucoseRxMessage");
+
                             final GlucoseRxMessage glucose = (GlucoseRxMessage) data_packet.msg;
                             parent.processCalibrationState(glucose.calibrationState());
 
@@ -864,6 +879,8 @@ public class Ob1G5StateMachine {
 
                         // TODO base class duplication
                         case EGlucoseRxMessage:
+                            UserError.Log.uel(TAG, "EGlucoseRxMessage");
+
                             final EGlucoseRxMessage eglucose = (EGlucoseRxMessage) data_packet.msg;
                             parent.processCalibrationState(eglucose.calibrationState());
 
@@ -877,6 +894,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case EGlucoseRxMessage2:
+                            UserError.Log.uel(TAG, "EGlucoseRxMessage2");
+
                             val eglucose2 = (EGlucoseRxMessage2) data_packet.msg;
                             UserError.Log.d(TAG, "EG2 Debug: " + eglucose2);
                             if (eglucose2.isValid()) {
@@ -897,6 +916,8 @@ public class Ob1G5StateMachine {
 
 
                         case CalibrateRxMessage:
+                            UserError.Log.uel(TAG, "CalibrateRxMessage");
+
                             final CalibrateRxMessage calibrate = (CalibrateRxMessage) data_packet.msg;
                             if (calibrate.accepted()) {
                                 parent.msg("Calibration accepted");
@@ -912,6 +933,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case BackFillRxMessage:
+                            UserError.Log.uel(TAG, "BackFillRxMessage");
+
                             final BackFillRxMessage backfill = (BackFillRxMessage) data_packet.msg;
                             if (backfill.valid()) {
                                 UserError.Log.d(TAG, "Backfill request confirmed");
@@ -921,6 +944,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case BackFillControlRxMessage:
+                            UserError.Log.uel(TAG, "BackFillControlRxMessage");
+
                             final BackFillControlRxMessage backfill2 = (BackFillControlRxMessage) data_packet.msg;
                             if (backfill2.isValid()) {
                                 UserError.Log.d(TAG, "Backfill2 request confirmed");
@@ -930,6 +955,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case TransmitterTimeRxMessage:
+                            UserError.Log.uel(TAG, "TransmitterTimeRxMessage");
+
                             // This message is received every 120-125m
                             final TransmitterTimeRxMessage txtime = (TransmitterTimeRxMessage) data_packet.msg;
                             DexTimeKeeper.updateAge(getTransmitterID(), txtime.getCurrentTime(), true);
@@ -954,6 +981,8 @@ public class Ob1G5StateMachine {
                             break;
 
                         case F2DUnknownRxMessage:
+                            UserError.Log.uel(TAG, "F2DUnknownRxMessage");
+
                             UserError.Log.d(TAG, "Received F2D message");
                             handleNonSensorRxState(parent, connection);
                             break;
@@ -1672,7 +1701,7 @@ public class Ob1G5StateMachine {
 
     // Save/process the data in xDrip style
     private static synchronized void processNewTransmitterData(int raw_data, int filtered_data, int sensor_battery_level, long captureTime) {
-        UserError.Log.w(TAG, "processNewTransmitterData");
+        UserError.Log.uel(TAG, "processNewTransmitterData");
 
         final TransmitterData transmitterData = TransmitterData.create(raw_data, filtered_data, sensor_battery_level, captureTime);
         if (transmitterData == null) {

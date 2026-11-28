@@ -1,6 +1,5 @@
 package com.eveningoutpost.dexdrip.utils;
 
-import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
@@ -8,7 +7,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -16,7 +14,6 @@ import android.graphics.Color;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.preference.EditTextPreference;
 import android.preference.ListPreference;
@@ -30,15 +27,11 @@ import android.preference.PreferenceScreen;
 import android.preference.RingtonePreference;
 import android.text.InputFilter;
 import android.text.TextUtils;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.widget.BaseAdapter;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.core.app.ActivityCompat;
 
-import com.bytehamster.lib.preferencesearch.SearchConfiguration;
 import com.bytehamster.lib.preferencesearch.SearchPreferenceResult;
 import com.bytehamster.lib.preferencesearch.SearchPreferenceResultListener;
 import com.eveningoutpost.dexdrip.R;
@@ -339,22 +332,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
         }
     }
 
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getMenuInflater().inflate(R.menu.menu_preferences, menu);
-        }
-        return super.onCreateOptionsMenu(menu);
-    }
-
-    public void showSearch(MenuItem item) {
-        if (JoH.ratelimit("preference-search-button",1)) {
-            this.preferenceFragment.showSearchFragment();
-        }
-    }
-
-
     @Override
     protected void onResume()
     {
@@ -628,7 +605,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
         @Setter
         Preferences parent;
         SharedPreferences prefs;
-        SearchConfiguration searchConfiguration;
 
         public LockScreenWallPaper.PrefListener lockListener = new LockScreenWallPaper.PrefListener();
 
@@ -958,41 +934,6 @@ public class Preferences extends PreferenceActivity implements SearchPreferenceR
                 }
             });
             jumpToScreen(jumpTo);
-        }
-
-        public static void checkReadPermission(final Activity activity) {
-            // TODO call log permission - especially for Android 9+
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                if (xdrip.getAppContext().checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
-                        != PackageManager.PERMISSION_GRANTED) {
-
-                    ActivityCompat.requestPermissions(activity,
-                            new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},
-                            Constants.GET_PHONE_READ_PERMISSION);
-                }
-            }
-        }
-
-        private void showSearchFragment() {
-            // lazy instantiation
-            if (searchConfiguration == null) {
-                try {
-                    searchConfiguration = new SearchConfiguration(getActivity());
-                    searchConfiguration.setBreadcrumbsEnabled(true);
-
-                    searchConfiguration.getKeysList().addAll(getAllPreferenceKeys(this.getPreferenceScreen()));
-                    searchConfiguration.index(R.xml.pref_general);
-                    searchConfiguration.index(R.xml.pref_notifications);
-                    searchConfiguration.index(R.xml.pref_data_source);
-                    searchConfiguration.index(R.xml.pref_data_sync);
-                    searchConfiguration.index(R.xml.pref_advanced_settings);
-                    searchConfiguration.index(R.xml.xdrip_plus_prefs);
-                } catch (NullPointerException e) {
-                    Log.e(TAG, "Cannot find searchPreference item: " + e);
-                }
-            }
-            searchConfiguration.showSearchFragment();
-
         }
 
         private void bindWidgetUpdater() {

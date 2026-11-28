@@ -2,7 +2,6 @@ package com.eveningoutpost.dexdrip.models;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.AsyncTask;
 import android.os.PowerManager;
 import android.provider.BaseColumns;
 
@@ -16,11 +15,6 @@ import com.activeandroid.query.Select;
 import com.activeandroid.util.SQLiteUtils;
 import com.eveningoutpost.dexdrip.BestGlucose;
 import com.eveningoutpost.dexdrip.Home;
-import com.eveningoutpost.dexdrip.R;
-import com.eveningoutpost.dexdrip.importedlibraries.dexcom.records.EGVRecord;
-import com.eveningoutpost.dexdrip.importedlibraries.dexcom.records.SensorRecord;
-import com.eveningoutpost.dexdrip.messages.BgReadingMessage;
-import com.eveningoutpost.dexdrip.messages.BgReadingMultiMessage;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.services.Ob1G5CollectionService;
 import com.eveningoutpost.dexdrip.utilitymodels.BgGraphBuilder;
@@ -34,24 +28,13 @@ import com.eveningoutpost.dexdrip.xdrip;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.Expose;
-import com.squareup.wire.Wire;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.io.IOException;
 import java.text.DecimalFormat;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
-import java.util.LinkedList;
 import java.util.List;
-import java.util.Random;
 import java.util.UUID;
 
-import lombok.val;
-
-import static com.eveningoutpost.dexdrip.evaluators.PersistentHigh.persistentHighThreshold;
 import static com.eveningoutpost.dexdrip.g5model.Ob1G5StateMachine.shortTxId;
 import static com.eveningoutpost.dexdrip.importedlibraries.dexcom.Dex_Constants.TREND_ARROW_VALUES.NOT_COMPUTABLE;
 import static com.eveningoutpost.dexdrip.importedlibraries.dexcom.Dex_Constants.TREND_ARROW_VALUES.getTrend;
@@ -62,7 +45,6 @@ public class BgReading extends Model {
 
     private final static String TAG = BgReading.class.getSimpleName();
     private final static String TAG_ALERT = TAG + " AlertBg";
-    private final static String PERSISTENT_HIGH_SINCE = "persistent_high_since";
     public static final double AGE_ADJUSTMENT_TIME = 86400000 * 1.9;
     public static final double AGE_ADJUSTMENT_FACTOR = .45;
     public static final double AGE_ADJUSTMENT_TIME_G6 = 86400000 * 1.9 / 1.8;
@@ -308,115 +290,6 @@ public class BgReading extends Model {
 
 
     //*******CLASS METHODS***********//
-    // Dexcom Bluetooth Share
-    public static void create(EGVRecord[] egvRecords, long addativeOffset, Context context) {
-        for (EGVRecord egvRecord : egvRecords) {
-            BgReading.create(egvRecord, addativeOffset, context);
-        }
-    }
-
-    public static void create(SensorRecord[] sensorRecords, long addativeOffset, Context context) {
-        for (SensorRecord sensorRecord : sensorRecords) {
-            BgReading.create(sensorRecord, addativeOffset, context);
-        }
-    }
-
-    public static void create(SensorRecord sensorRecord, long addativeOffset, Context context) {
-        Log.i(TAG, "create: gonna make some sensor records: " + sensorRecord.getUnfiltered());
-        if (BgReading.is_new(sensorRecord, addativeOffset)) {
-            BgReading bgReading = new BgReading();
-            Sensor sensor = Sensor.currentSensor();
-            Calibration calibration = Calibration.getForTimestamp(sensorRecord.getSystemTime().getTime() + addativeOffset);
-            if (sensor != null && calibration != null) {
-                bgReading.sensor = sensor;
-                bgReading.sensor_uuid = sensor.uuid;
-                bgReading.calibration = calibration;
-                bgReading.calibration_uuid = calibration.uuid;
-                bgReading.raw_data = (sensorRecord.getUnfiltered() / 1000);
-                bgReading.filtered_data = (sensorRecord.getFiltered() / 1000);
-                bgReading.timestamp = sensorRecord.getSystemTime().getTime() + addativeOffset;
-                if (bgReading.timestamp > new Date().getTime()) {
-                    return;
-                }
-                bgReading.uuid = UUID.randomUUID().toString();
-                bgReading.time_since_sensor_started = bgReading.timestamp - sensor.started_at;
-                bgReading.calculateAgeAdjustedRawValue();
-                bgReading.save();
-            }
-        }
-    }
-
-    // Dexcom Bluetooth Share
-    public static void create(EGVRecord egvRecord, long addativeOffset, Context context) {
-        BgReading bgReading = BgReading.getForTimestamp(egvRecord.getSystemTime().getTime() + addativeOffset);
-        Log.i(TAG, "create: Looking for BG reading to tag this thing to: " + egvRecord.getBGValue());
-        if (bgReading != null) {
-            bgReading.calculated_value = egvRecord.getBGValue();
-            if (egvRecord.getBGValue() <= 13) {
-                Calibration calibration = bgReading.calibration;
-                double firstAdjSlope = calibration.first_slope + (calibration.first_decay * (Math.ceil(new Date().getTime() - calibration.timestamp) / (1000 * 60 * 10)));
-                double calSlope = (calibration.first_scale / firstAdjSlope) * 1000;
-                double calIntercept = ((calibration.first_scale * calibration.first_intercept) / firstAdjSlope) * -1;
-                bgReading.raw_calculated = (((calSlope * bgReading.raw_data) + calIntercept) - 5);
-            }
-            Log.i(TAG, "create: NEW VALUE CALCULATED AT: " + bgReading.calculated_value);
-            bgReading.calculated_value_slope = bgReading.slopefromName(egvRecord.getTrend().friendlyTrendName());
-            bgReading.noise = egvRecord.noiseValue();
-            String friendlyName = egvRecord.getTrend().friendlyTrendName();
-            if (friendlyName.compareTo("NONE") == 0 ||
-                    friendlyName.compareTo("NOT_COMPUTABLE") == 0 ||
-                    friendlyName.compareTo("NOT COMPUTABLE") == 0 ||
-                    friendlyName.compareTo("OUT OF RANGE") == 0 ||
-                    friendlyName.compareTo("OUT_OF_RANGE") == 0) {
-                bgReading.hide_slope = true;
-            }
-            bgReading.save();
-            bgReading.find_new_curve();
-            bgReading.find_new_raw_curve();
-            //context.startService(new Intent(context, Notifications.class));
-            Notifications.start(); // this may not be needed as it is duplicated in handleNewBgReading
-            BgSendQueue.handleNewBgReading(bgReading, "create", context);
-        }
-    }
-
-    public static BgReading getForTimestamp(double timestamp) {
-        Sensor sensor = Sensor.currentSensor();
-        if (sensor != null) {
-            BgReading bgReading = new Select()
-                    .from(BgReading.class)
-                    .where("Sensor = ? ", sensor.getId())
-                    .where("timestamp <= ?", (timestamp + (60 * 1000))) // 1 minute padding (should never be that far off, but why not)
-                    .where("calculated_value = 0")
-                    .where("raw_calculated = 0")
-                    .orderBy("timestamp desc")
-                    .executeSingle();
-            if (bgReading != null && Math.abs(bgReading.timestamp - timestamp) < (3 * 60 * 1000)) { //cool, so was it actually within 4 minutes of that bg reading?
-                Log.i(TAG, "getForTimestamp: Found a BG timestamp match");
-                return bgReading;
-            }
-        }
-        Log.d(TAG, "getForTimestamp: No luck finding a BG timestamp match");
-        return null;
-    }
-
-    // used in wear
-    public static BgReading getForTimestampExists(double timestamp) {
-        Sensor sensor = Sensor.currentSensor();
-        if (sensor != null) {
-            BgReading bgReading = new Select()
-                    .from(BgReading.class)
-                    .where("Sensor = ? ", sensor.getId())
-                    .where("timestamp <= ?", (timestamp + (60 * 1000))) // 1 minute padding (should never be that far off, but why not)
-                    .orderBy("timestamp desc")
-                    .executeSingle();
-            if (bgReading != null && Math.abs(bgReading.timestamp - timestamp) < (3 * 60 * 1000)) { //cool, so was it actually within 4 minutes of that bg reading?
-                Log.i(TAG, "getForTimestamp: Found a BG timestamp match");
-                return bgReading;
-            }
-        }
-        Log.d(TAG, "getForTimestamp: No luck finding a BG timestamp match");
-        return null;
-    }
 
     public static BgReading getForPreciseTimestamp(long timestamp, long precision) {
         return getForPreciseTimestamp(timestamp, precision, true);
@@ -441,25 +314,6 @@ public class BgReading extends Model {
         return null;
     }
 
-
-    public static boolean is_new(SensorRecord sensorRecord, long addativeOffset) {
-        double timestamp = sensorRecord.getSystemTime().getTime() + addativeOffset;
-        Sensor sensor = Sensor.currentSensor();
-        if (sensor != null) {
-            BgReading bgReading = new Select()
-                    .from(BgReading.class)
-                    .where("Sensor = ? ", sensor.getId())
-                    .where("timestamp <= ?", (timestamp + (60 * 1000))) // 1 minute padding (should never be that far off, but why not)
-                    .orderBy("timestamp desc")
-                    .executeSingle();
-            if (bgReading != null && Math.abs(bgReading.timestamp - timestamp) < (3 * 60 * 1000)) { //cool, so was it actually within 4 minutes of that bg reading?
-                Log.i(TAG, "isNew; Old Reading");
-                return false;
-            }
-        }
-        Log.i(TAG, "isNew: New Reading");
-        return true;
-    }
 
     public static BgReading create(double raw_data, double filtered_data, Context context, Long timestamp) {
         return create(raw_data, filtered_data, context, timestamp, false);
@@ -627,10 +481,6 @@ public class BgReading extends Model {
     public static void pushBgReadingSyncToWatch(BgReading bgReading, boolean is_new) {
     }
 
-    public String displaySlopeArrow() {
-        return slopeToArrowSymbol(this.dg_mgdl > 0 ? this.dg_slope * 60000 : this.calculated_value_slope * 60000);
-    }
-
     public static String activeSlopeArrow() {
         double slope = (float) (BgReading.activeSlope() * 60000);
         return slopeToArrowSymbol(slope);
@@ -651,41 +501,6 @@ public class BgReading extends Model {
 
     public static String slopeName(double slope_by_minute) {
         return getTrend(slope_by_minute).friendlyTrendName();
-    }
-
-    public static double slopefromName(String slope_name) {
-        if (slope_name == null) return 0;
-        double slope_by_minute = 0;
-        if (slope_name.compareTo("DoubleDown") == 0) {
-            slope_by_minute = -3.5;
-        } else if (slope_name.compareTo("SingleDown") == 0) {
-            slope_by_minute = -2;
-        } else if (slope_name.compareTo("FortyFiveDown") == 0) {
-            slope_by_minute = -1;
-        } else if (slope_name.compareTo("Flat") == 0) {
-            slope_by_minute = 0;
-        } else if (slope_name.compareTo("FortyFiveUp") == 0) {
-            slope_by_minute = 2;
-        } else if (slope_name.compareTo("SingleUp") == 0) {
-            slope_by_minute = 3.5;
-        } else if (slope_name.compareTo("DoubleUp") == 0) {
-            slope_by_minute = 4;
-        } else if (isSlopeNameInvalid(slope_name)) {
-            slope_by_minute = 0;
-        }
-        return slope_by_minute / 60000;
-    }
-
-    public static boolean isSlopeNameInvalid(String slope_name) {
-        if (slope_name.compareTo("NOT_COMPUTABLE") == 0 ||
-                slope_name.compareTo("NOT COMPUTABLE") == 0 ||
-                slope_name.compareTo("OUT_OF_RANGE") == 0 ||
-                slope_name.compareTo("OUT OF RANGE") == 0 ||
-                slope_name.compareTo("NONE") == 0) {
-            return true;
-        } else {
-            return false;
-        }
     }
 
     // Get a slope arrow based on pure guessed defaults so we can show it prior to calibration
@@ -806,21 +621,6 @@ public class BgReading extends Model {
         }
     }
 
-    public static List<BgReading> latestDeduplicateToPeriod(final int number, final boolean is_follower, final long period) {
-        val input = latest(number * 6, is_follower);
-        if (input == null) return null;
-        val output = new ArrayList<BgReading>(number);
-        long last = -1L;
-        for (val item : input) {
-            if (Math.abs(item.timestamp - last) >= period) {
-                output.add(item);
-                if (output.size() >= number) break;
-                last = item.timestamp;
-            }
-        }
-        return output;
-    }
-
     public static boolean isDataStale() {
         final BgReading last = lastNoSenssor();
         if (last == null) return true;
@@ -844,14 +644,6 @@ public class BgReading extends Model {
                 .orderBy("timestamp desc")
                 .limit(number)
                 .execute();
-    }
-
-    public static List<BgReading> latestForGraph(int number, double startTime) {
-        return latestForGraph(number, (long) startTime, Long.MAX_VALUE);
-    }
-
-    public static List<BgReading> latestForGraph(int number, long startTime) {
-        return latestForGraph(number, startTime, Long.MAX_VALUE);
     }
 
     public static List<BgReading> latestForGraph(int number, long startTime, long endTime) {
@@ -884,22 +676,6 @@ public class BgReading extends Model {
         return readings;
     }
 
-    public static List<BgReading> latestForGraphSensor(int number, long startTime, long endTime) {
-        Sensor sensor = Sensor.currentSensor();
-        if (sensor == null) { return null; }
-        return new Select()
-                .from(BgReading.class)
-                .where("Sensor = ? ", sensor.getId())
-                .where("timestamp >= " + Math.max(startTime, 0))
-                .where("timestamp <= " + endTime)
-                .where("calculated_value != 0")
-                .where("raw_data != 0")
-                .where("calibration_uuid != \"\"")
-                .orderBy("timestamp desc")
-                .limit(number)
-                .execute();
-    }
-
     public static List<BgReading> latestForSensorAsc(int number, long startTime, long endTime, boolean follower) {
         if (follower) {
             return new Select()
@@ -929,27 +705,6 @@ public class BgReading extends Model {
         }
     }
 
-    public static List<BgReading> latestForSensorAsc(int number, long startTime, long endTime) {
-        return latestForSensorAsc(number, startTime, endTime, false);
-    }
-
-
-    public static List<BgReading> latestForGraphAsc(int number, long startTime) {//KS
-        return latestForGraphAsc(number, startTime, Long.MAX_VALUE);
-    }
-
-    public static List<BgReading> latestForGraphAsc(int number, long startTime, long endTime) {//KS
-        return new Select()
-                .from(BgReading.class)
-                .where("timestamp >= " + Math.max(startTime, 0))
-                .where("timestamp <= " + endTime)
-                .where("calculated_value != 0")
-                .where("raw_data != 0")
-                .orderBy("timestamp asc")
-                .limit(number)
-                .execute();
-    }
-
     public static List<BgReading> latestForGraphAscNewest(int number, long startTime, long endTime) {
         // If the number of readings in the specified period exceeds the limit, keep the most recent readings.
         List<BgReading> list = new Select()
@@ -969,35 +724,6 @@ public class BgReading extends Model {
         }
 
         return list;
-    }
-
-    // A candidate reading is rejected if its timestamp falls within this margin of an existing reading.
-    static long readingProximityMarginMs = DexCollectionType.getCurrentSamplePeriod() * 4 / 5;
-    public static BgReading readingNearTimeStamp(long startTime) {
-        return readingNearTimeStamp(startTime, readingProximityMarginMs);
-    }
-
-    public static BgReading readingNearTimeStamp(long startTime, final long margin) {
-        final DecimalFormat df = new DecimalFormat("#");
-        df.setMaximumFractionDigits(1);
-        return new Select()
-                .from(BgReading.class)
-                .where("timestamp >= " + df.format(startTime - margin))
-                .where("timestamp <= " + df.format(startTime + margin))
-                .where("calculated_value != 0")
-                .where("raw_data != 0")
-                .executeSingle();
-    }
-
-    public static List<BgReading> last30Minutes() {
-        double timestamp = (new Date().getTime()) - (60000 * 30);
-        return new Select()
-                .from(BgReading.class)
-                .where("timestamp >= " + timestamp)
-                .where("calculated_value != 0")
-                .where("raw_data != 0")
-                .orderBy("timestamp desc")
-                .execute();
     }
 
     public static boolean isDataSuitableForDoubleCalibration() {
@@ -1022,14 +748,6 @@ public class BgReading extends Model {
                 .execute();
     }
 
-    // used in wear
-    public static BgReading findByUuid(String uuid) {
-        return new Select()
-                .from(BgReading.class)
-                .where("uuid = ?", uuid)
-                .executeSingle();
-    }
-
     public static double estimated_bg(double timestamp) {
         timestamp = timestamp + BESTOFFSET;
         BgReading latest = BgReading.last();
@@ -1052,24 +770,6 @@ public class BgReading extends Model {
         }
         Log.i(TAG, "ESTIMATE RAW BG" + estimate);
         return estimate;
-    }
-
-    public static void bgReadingInsertFromJson(String json)
-    {
-        bgReadingInsertFromJson(json, true);
-    }
-
-    private static void FixCalibration(BgReading bgr) {
-        if (bgr.calibration_uuid == null || "".equals(bgr.calibration_uuid)) {
-            Log.d(TAG, "Bgr with no calibration, doing nothing");
-            return;
-        }
-        Calibration calibration = Calibration.byuuid(bgr.calibration_uuid);
-        if (calibration == null) {
-            Log.i(TAG, "received Unknown calibration: " + bgr.calibration_uuid + " asking for sensor upate...");
-        } else {
-            bgr.calibration = calibration;
-        }
     }
 
     public BgReading noRawWillBeAvailable() {
@@ -1102,14 +802,8 @@ public class BgReading extends Model {
         return raw_data == SPECIAL_G5_PLACEHOLDER;
     }
 
-    public boolean isRemote() {
-        return filtered_data == SPECIAL_REMOTE_PLACEHOLDER;
-    }
-
     public static final double SPECIAL_RAW_NOT_AVAILABLE = -0.1279;
     public static final double SPECIAL_G5_PLACEHOLDER = -0.1597;
-    public static final double SPECIAL_FOLLOWER_PLACEHOLDER = -0.1486;
-    public static final double SPECIAL_REMOTE_PLACEHOLDER = -0.1375;
 
     public static BgReading bgReadingInsertFromG5(double calculated_value, long timestamp) {
         return bgReadingInsertFromG5(calculated_value, timestamp, null);
@@ -1159,11 +853,6 @@ public class BgReading extends Model {
     }
 
 
-    public void setRemoteMarker() {
-        filtered_data = SPECIAL_REMOTE_PLACEHOLDER;
-    }
-
-
     public static void notifyAndSync(final BgReading bgr) {
         final boolean recent = bgr.isCurrent();
         if (recent) {
@@ -1175,333 +864,11 @@ public class BgReading extends Model {
         BgSendQueue.handleNewBgReading(bgr, "create", xdrip.getAppContext(), !recent); // pebble and widget and follower
     }
 
-    public static BgReading bgReadingInsertFromJson(String json, boolean do_notification) {
-        return bgReadingInsertFromJson(json, do_notification, false);
-    }
-
-    public static BgReading bgReadingInsertFromJson(String json, boolean do_notification, boolean force_sensor) {
-        if ((json == null) || (json.length() == 0)) {
-            Log.e(TAG, "bgreadinginsertfromjson passed a null or zero length json");
-            return null;
-        }
-        final BgReading bgr = fromJSON(json);
-        if (bgr != null) {
-            try {
-                if (readingNearTimeStamp(bgr.timestamp) == null) {
-                    FixCalibration(bgr);
-                    if (force_sensor) {
-                        final Sensor forced_sensor = Sensor.currentSensor();
-                        if (forced_sensor != null) {
-                            bgr.sensor = forced_sensor;
-                            bgr.sensor_uuid = forced_sensor.uuid;
-                        }
-                        if (Pref.getBooleanDefaultFalse("illustrate_remote_data")) {
-                            bgr.setRemoteMarker();
-                        }
-                    }
-                    final long now = JoH.tsl();
-                    if (bgr.timestamp > now) {
-                        UserError.Log.wtf(TAG, "Received a bg reading that appears to be in the future: " + JoH.dateTimeText(bgr.timestamp) + " vs " + JoH.dateTimeText(now));
-                    }
-                    bgr.save();
-                    if (do_notification) {
-                        Notifications.start(); // this may not be needed as it fires in handleNewBgReading
-                        //xdrip.getAppContext().startService(new Intent(xdrip.getAppContext(), Notifications.class)); // alerts et al
-                        BgSendQueue.handleNewBgReading(bgr, "create", xdrip.getAppContext()); // pebble and widget and follower
-                    }
-                } else {
-                    Log.d(TAG, "Ignoring duplicate bgr record due to timestamp: " + json);
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "Could not save BGR bgReading: ", e);
-            }
-        } else {
-            Log.e(TAG,"Got null bgr from json");
-        }
-        return bgr;
-    }
-
-    public static void bgReadingInsertFromInt(int value, long timestamp, long margin, boolean do_notification) {
-        bgReadingInsertFromInt(value, timestamp, margin, do_notification, "");
-    }
-
-    // TODO this method shares some code with above.. merge
-    public static void bgReadingInsertFromInt(int value, long timestamp, long margin, boolean do_notification, String source_info) {
-        // TODO sanity check data!
-
-        if ((value <= 0) || (timestamp <= 0)) {
-            Log.e(TAG, "Invalid data fed to InsertFromInt " + value + " " + JoH.dateTimeText(timestamp));
-            return;
-        }
-
-        BgReading bgr = new BgReading();
-
-        if (bgr != null) {
-            bgr.uuid = UUID.randomUUID().toString();
-
-            bgr.timestamp = timestamp;
-            bgr.calculated_value = value;
-
-
-            // rough code for testing!
-            bgr.filtered_calculated_value = value;
-            bgr.raw_data = value;
-            bgr.age_adjusted_raw_value = value;
-            bgr.filtered_data = value;
-
-            bgr.source_info = source_info;
-
-            final Sensor forced_sensor = Sensor.currentSensor();
-            if (forced_sensor != null) {
-                bgr.sensor = forced_sensor;
-                bgr.sensor_uuid = forced_sensor.uuid;
-            }
-
-            try {
-                if (readingNearTimeStamp(bgr.timestamp, margin) == null) {
-                    bgr.save();
-                    bgr.find_slope();
-                    if (do_notification) {
-                        // xdrip.getAppContext().startService(new Intent(xdrip.getAppContext(), Notifications.class)); // alerts et al
-                        Notifications.start(); // this may not be needed as it is duplicated in handleNewBgReading
-                    }
-                    BgSendQueue.handleNewBgReading(bgr, "create", xdrip.getAppContext(), !do_notification); // pebble and widget
-                } else {
-                    Log.d(TAG, "Ignoring duplicate bgr record due to timestamp: " + timestamp);
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "Could not save BGR: ", e);
-            }
-        } else {
-            Log.e(TAG, "Got null bgr from create");
-        }
-    }
-
-    public static BgReading byUUID(String uuid) {
-        if (uuid == null) return null;
-        return new Select()
-                .from(BgReading.class)
-                .where("uuid = ?", uuid)
-                .executeSingle();
-    }
-
-    public static BgReading byid(long id) {
-        return new Select()
-                .from(BgReading.class)
-                .where("_ID = ?", id)
-                .executeSingle();
-    }
-
-    public static BgReading fromJSON(String json) {
-        if (json.length()==0)
-        {
-            Log.d(TAG,"Empty json received in bgreading fromJson");
-            return null;
-        }
-        try {
-            Log.d(TAG, "Processing incoming json: " + json);
-           return new GsonBuilder().excludeFieldsWithoutExposeAnnotation().create().fromJson(json,BgReading.class);
-        } catch (Exception e) {
-            Log.d(TAG, "Got exception parsing BgReading json: " + e.toString());
-            Home.toaststaticnext("Error on BGReading sync, probably decryption key mismatch");
-            return null;
-        }
-    }
-
-    private BgReadingMessage toMessageNative() {
-        return new BgReadingMessage.Builder()
-                .timestamp(timestamp)
-                //.a(a)
-                //.b(b)
-                //.c(c)
-                .age_adjusted_raw_value(age_adjusted_raw_value)
-                .calculated_value(calculated_value)
-                .filtered_calculated_value(filtered_calculated_value)
-                .calibration_flag(calibration_flag)
-                .raw_calculated(raw_calculated)
-                .raw_data(raw_data)
-                .calculated_value_slope(calculated_value_slope)
-                //.calibration_uuid(calibration_uuid)
-                .uuid(uuid)
-                .build();
-    }
-
-    public byte[] toMessage() {
-        final List<BgReading> btl = new ArrayList<>();
-        btl.add(this);
-        return toMultiMessage(btl);
-    }
-
-    public static byte[] toMultiMessage(List<BgReading> bgl) {
-        if (bgl == null) return null;
-        final List<BgReadingMessage> BgReadingMessageList = new ArrayList<>();
-        for (BgReading bg : bgl) {
-            BgReadingMessageList.add(bg.toMessageNative());
-        }
-        return BgReadingMultiMessage.ADAPTER.encode(new BgReadingMultiMessage(BgReadingMessageList));
-    }
-
-    private static final long CLOSEST_READING_MS = 290000;
-    private static void processFromMessage(BgReadingMessage btm) {
-        if ((btm != null) && (btm.uuid != null) && (btm.uuid.length() == 36)) {
-            BgReading bg = byUUID(btm.uuid);
-            if (bg != null) {
-                // we already have this uuid and we don't have a circumstance to update the record, so quick return here
-                return;
-            }
-            if (bg == null) {
-                bg = getForPreciseTimestamp(Wire.get(btm.timestamp, BgReadingMessage.DEFAULT_TIMESTAMP), CLOSEST_READING_MS, false);
-                if (bg != null) {
-                    UserError.Log.wtf(TAG, "Error matches a different uuid with the same timestamp: " + bg.uuid + " vs " + btm.uuid + " skipping!");
-                    return;
-                }
-                bg = new BgReading();
-            }
-
-            bg.timestamp = Wire.get(btm.timestamp, BgReadingMessage.DEFAULT_TIMESTAMP);
-            bg.calculated_value = Wire.get(btm.calculated_value, BgReadingMessage.DEFAULT_CALCULATED_VALUE);
-            bg.filtered_calculated_value = Wire.get(btm.filtered_calculated_value, BgReadingMessage.DEFAULT_FILTERED_CALCULATED_VALUE);
-            bg.calibration_flag = Wire.get(btm.calibration_flag, BgReadingMessage.DEFAULT_CALIBRATION_FLAG);
-            bg.raw_calculated = Wire.get(btm.raw_calculated, BgReadingMessage.DEFAULT_RAW_CALCULATED);
-            bg.raw_data = Wire.get(btm.raw_data, BgReadingMessage.DEFAULT_RAW_DATA);
-            bg.calculated_value_slope = Wire.get(btm.calculated_value_slope, BgReadingMessage.DEFAULT_CALCULATED_VALUE_SLOPE);
-            bg.calibration_uuid = btm.calibration_uuid;
-            bg.uuid = btm.uuid;
-            bg.save();
-        } else {
-            UserError.Log.wtf(TAG, "processFromMessage uuid is null or invalid");
-        }
-    }
-
-    public synchronized static void processFromMultiMessage(byte[] payload) {
-        try {
-            final BgReadingMultiMessage bgmm = BgReadingMultiMessage.ADAPTER.decode(payload);
-            if ((bgmm != null) && (bgmm.bgreading_message != null)) {
-                for (BgReadingMessage btm : bgmm.bgreading_message) {
-                    processFromMessage(btm);
-                }
-                Home.staticRefreshBGCharts();
-            }
-        } catch (IOException | NullPointerException | IllegalStateException e) {
-            UserError.Log.e(TAG, "exception processFromMessage: " + e);
-        }
-    }
-
-    public String toJSON(boolean sendCalibration) {
-        final JSONObject jsonObject = new JSONObject();
-        try {
-            jsonObject.put("uuid", uuid);
-            jsonObject.put("a", a); // how much of this do we actually need?
-            jsonObject.put("b", b);
-            jsonObject.put("c", c);
-            jsonObject.put("timestamp", timestamp);
-            jsonObject.put("age_adjusted_raw_value", age_adjusted_raw_value);
-            jsonObject.put("calculated_value", calculated_value);
-            jsonObject.put("filtered_calculated_value", filtered_calculated_value);
-            jsonObject.put("calibration_flag", calibration_flag);
-            jsonObject.put("filtered_data", filtered_data);
-            jsonObject.put("raw_calculated", raw_calculated);
-            jsonObject.put("raw_data", raw_data);
-            try {
-                jsonObject.put("calculated_value_slope", calculated_value_slope);
-            } catch (JSONException e) {
-                jsonObject.put("hide_slope", true); // calculated value slope is NaN - hide slope should already be true locally too
-            }
-            if (sendCalibration) {
-                jsonObject.put("calibration_uuid", calibration_uuid);
-            }
-            //   jsonObject.put("sensor", sensor);
-            return jsonObject.toString();
-        } catch (JSONException e) {
-            UserError.Log.wtf(TAG, "Error producing in toJSON: " + e);
-            if (Double.isNaN(a)) Log.e(TAG, "a is NaN");
-            if (Double.isNaN(b)) Log.e(TAG, "b is NaN");
-            if (Double.isNaN(c)) Log.e(TAG, "c is NaN");
-            if (Double.isNaN(age_adjusted_raw_value)) Log.e(TAG, "age_adjusted_raw_value is NaN");
-            if (Double.isNaN(calculated_value)) Log.e(TAG, "calculated_value is NaN");
-            if (Double.isNaN(filtered_calculated_value)) Log.e(TAG, "filtered_calculated_value is NaN");
-            if (Double.isNaN(filtered_data)) Log.e(TAG, "filtered_data is NaN");
-            if (Double.isNaN(raw_calculated)) Log.e(TAG, "raw_calculated is NaN");
-            if (Double.isNaN(raw_data)) Log.e(TAG, "raw_data is NaN");
-            if (Double.isNaN(calculated_value_slope)) Log.e(TAG, "calculated_value_slope is NaN");
-            return "";
-        }
-    }
-
-    public static void deleteALL() {
-        try {
-            SQLiteUtils.execSql("delete from BgSendQueue");
-            SQLiteUtils.execSql("delete from BgReadings");
-            Log.d(TAG, "Deleting all BGReadings");
-        } catch (Exception e) {
-            Log.e(TAG, "Got exception running deleteALL " + e.toString());
-        }
-    }
-
-    public static void deleteRandomData() {
-        Random rand = new Random();
-        int  minutes_ago_end = rand.nextInt(120);
-        int  minutes_ago_start = minutes_ago_end + rand.nextInt(35)+5;
-        long ts_start = JoH.tsl() - minutes_ago_start * Constants.MINUTE_IN_MS;
-        long ts_end = JoH.tsl() - minutes_ago_end * Constants.MINUTE_IN_MS;
-        UserError.Log.d(TAG,"Deleting random bgreadings: "+JoH.dateTimeText(ts_start)+" -> "+JoH.dateTimeText(ts_end));
-        testDeleteRange(ts_start, ts_end);
-    }
-
-    public static void testDeleteRange(long start_time, long end_time) {
-        List<BgReading> bgrs = new Delete()
-                .from(BgReading.class)
-                .where("timestamp < ?", end_time)
-                .where("timestamp > ?",start_time)
-                .execute();
-       // UserError.Log.d("OB1TEST","Deleted: "+bgrs.size()+" records");
-    }
-
     public static List<BgReading> cleanup(int retention_days) {
         return new Delete()
                 .from(BgReading.class)
                 .where("timestamp < ?", JoH.tsl() - (retention_days * Constants.DAY_IN_MS))
                 .execute();
-    }
-
-    public static void cleanupOutOfRangeValues() {
-        new Delete()
-                .from(BgReading.class)
-                .where("timestamp > ?", JoH.tsl() - (3 * Constants.DAY_IN_MS))
-                .where("calculated_value > ?", 324)
-                .execute();
-    }
-
-
-    // used in wear
-    public static void cleanup(long timestamp) {
-        try {
-            SQLiteUtils.execSql("delete from BgSendQueue");
-            List<BgReading> data = new Select()
-                    .from(BgReading.class)
-                    .where("timestamp < ?", timestamp)
-                    .orderBy("timestamp desc")
-                    .execute();
-            if (data != null) Log.d(TAG, "cleanup BgReading size=" + data.size());
-            new Cleanup().execute(data);
-        } catch (Exception e) {
-            Log.e(TAG, "Got exception running cleanup " + e.toString());
-        }
-    }
-
-    // used in wear
-    private static class Cleanup extends AsyncTask<List<BgReading>, Integer, Boolean> {
-        @Override
-        protected Boolean doInBackground(List<BgReading>... errors) {
-            try {
-                for(BgReading data : errors[0]) {
-                    data.delete();
-                }
-                return true;
-            } catch(Exception e) {
-                return false;
-            }
-        }
     }
 
 
@@ -1669,18 +1036,6 @@ public class BgReading extends Model {
         return gson.toJson(this);
     }
 
-    public String timeStamp() {
-        return JoH.dateTimeText(timestamp);
-    }
-
-    public int noiseValue() {
-        if (noise == null || noise.compareTo("") == 0 || noise.compareToIgnoreCase("null") == 0) {
-            return 1;
-        } else {
-            return Integer.valueOf(noise);
-        }
-    }
-
     public BgReading injectNoise(boolean save) {
         final BgReading bgReading = this;
         if (JoH.msSince(bgReading.timestamp) > Constants.MINUTE_IN_MS * 20) {
@@ -1722,71 +1077,6 @@ public class BgReading extends Model {
         }
         return latest;
 
-    }
-
-    public static boolean checkForPersistentHigh() {
-
-        // skip if not enabled
-        if (!Pref.getBooleanDefaultFalse("persistent_high_alert_enabled")) return false;
-
-
-        List<BgReading> last = BgReading.latest(1);
-        if ((last != null) && (last.size()>0)) {
-
-            final long now = JoH.tsl();
-            final long since = now - last.get(0).timestamp;
-            // only process if last reading <10 mins
-            if (since < 600000) {
-                // check if exceeding persistent high threshold
-                if (last.get(0).calculated_value > persistentHighThreshold) {
-
-                    final double this_slope = last.get(0).calculated_value_slope * 60000;
-                    //Log.d(TAG, "CheckForPersistentHigh: Slope: " + JoH.qs(this_slope));
-
-                    // if not falling
-                    if (this_slope > 0) {
-                        final long high_since = Pref.getLong(PERSISTENT_HIGH_SINCE, 0);
-                        if (high_since == 0) {
-                            // no previous persistent high so set start as now
-                            Pref.setLong(PERSISTENT_HIGH_SINCE, now);
-                            Log.d(TAG, "Registering start of persistent high at time now");
-                        } else {
-                            final long high_for_mins = (now - high_since) / (1000 * 60);
-                            long threshold_mins;
-                            try {
-                                threshold_mins = Long.parseLong(Pref.getString("persistent_high_threshold_mins", "60"));
-                            } catch (NumberFormatException e) {
-                                threshold_mins = 60;
-                                Home.toaststaticnext("Invalid persistent high for longer than minutes setting: using 60 mins instead");
-                            }
-                            if (high_for_mins > threshold_mins) {
-                                // we have been high for longer than the threshold - raise alert
-
-                                // except if alerts are disabled
-                                if (Pref.getLong("alerts_disabled_until", 0) > new Date().getTime()) {
-                                    Log.i(TAG, "checkforPersistentHigh: Notifications are currently disabled cannot alert!!");
-                                    return false;
-                                }
-                                Log.i(TAG, "Persistent high for: " + high_for_mins + " mins -> alerting");
-                                Notifications.persistentHighAlert(xdrip.getAppContext(), true, xdrip.getAppContext().getString(R.string.persistent_high_for_greater_than) + (int) high_for_mins + xdrip.getAppContext().getString(R.string.space_mins));
-
-                            } else {
-                                Log.d(TAG, "Persistent high below time threshold at: " + high_for_mins);
-                            }
-                        }
-                    }
-                } else {
-                    // not high - cancel any existing
-                    if (Pref.getLong(PERSISTENT_HIGH_SINCE,0)!=0)
-                    {
-                        Log.i(TAG,"Cancelling previous persistent high as we are no longer high");
-                     Pref.setLong(PERSISTENT_HIGH_SINCE, 0); // clear it
-                        Notifications.persistentHighAlert(xdrip.getAppContext(), false, ""); // cancel it
-                    }
-                }
-            }
-        }
-        return false; // actually we should probably return void as we do everything inside this method
     }
 
     public static void checkForRisingAllert(Context context) {
@@ -2079,100 +1369,6 @@ public class BgReading extends Model {
     public double ageAdjustedFiltered_fast() {
         // adjust the filtered_data with the same factor as the age adjusted raw value
         return filtered_data * (age_adjusted_raw_value / raw_data);
-    }
-
-    // the input of this function is a string. each char can be g(=good) or b(=bad) or s(=skip, point unmissed).
-    static List<BgReading> createlatestTest(String input, Long now) {
-        Random randomGenerator = new Random();
-        List<BgReading> out = new LinkedList<BgReading> ();
-        char[] chars=  input.toCharArray();
-        for(int i=0; i < chars.length; i++) {
-            BgReading bg = new BgReading();
-            int rand = randomGenerator.nextInt(20000) - 10000;
-            bg.timestamp = now - i * 5 * 60000 + rand;
-            bg.raw_data = 150;
-            if(chars[i] == 'g') {
-                bg.filtered_data = 151;
-            } else if (chars[i] == 'b') {
-                bg.filtered_data = 110;
-            } else {
-                continue;
-            }
-            out.add(bg);
-        }
-        return out;
-
-
-    }
-    static void TestgetUnclearTime(String input, Long interstingTime, Long expectedResult) {
-        final Long now = new Date().getTime();
-        List<BgReading> readings = createlatestTest(input, now);
-        Long result = getUnclearTimeHelper(readings, interstingTime * 60000, now);
-        if (result >= expectedResult * 60000 - 20000 && result <= expectedResult * 60000+20000) {
-            Log.d(TAG_ALERT, "Test passed");
-        } else {
-            Log.d(TAG_ALERT, "Test failed expectedResult = " + expectedResult + " result = "+ result / 60000.0);
-        }
-
-    }
-
-    public static void TestgetUnclearTimes() {
-        TestgetUnclearTime("gggggggggggggggggggggggg", 90l, 0l * 5);
-        TestgetUnclearTime("bggggggggggggggggggggggg", 90l, 1l * 5);
-        TestgetUnclearTime("bbgggggggggggggggggggggg", 90l, 2l *5 );
-        TestgetUnclearTime("gbgggggggggggggggggggggg", 90l, 2l * 5);
-        TestgetUnclearTime("gbgggbggbggbggbggbggbgbg", 90l, 18l * 5);
-        TestgetUnclearTime("bbbgggggggbbgggggggggggg", 90l, 3l * 5);
-        TestgetUnclearTime("ggggggbbbbbbgggggggggggg", 90l, 0l * 5);
-        TestgetUnclearTime("ggssgggggggggggggggggggg", 90l, 0l * 5);
-        TestgetUnclearTime("ggssbggssggggggggggggggg", 90l, 5l * 5);
-        TestgetUnclearTime("bb",                       90l, 18l * 5);
-
-        // intersting time is 2 minutes, we should always get 0 (in 5 minutes units
-        TestgetUnclearTime("gggggggggggggggggggggggg", 2l, 0l  * 5);
-        TestgetUnclearTime("bggggggggggggggggggggggg", 2l, 2l);
-        TestgetUnclearTime("bbgggggggggggggggggggggg", 2l, 2l);
-        TestgetUnclearTime("gbgggggggggggggggggggggg", 2l, 2l);
-        TestgetUnclearTime("gbgggbggbggbggbggbggbgbg", 2l, 2l);
-
-        // intersting time is 10 minutes, we should always get 0 (in 5 minutes units
-        TestgetUnclearTime("gggggggggggggggggggggggg", 10l, 0l  * 5);
-        TestgetUnclearTime("bggggggggggggggggggggggg", 10l, 1l * 5);
-        TestgetUnclearTime("bbgggggggggggggggggggggg", 10l, 2l * 5);
-        TestgetUnclearTime("gbgggggggggggggggggggggg", 10l, 2l * 5);
-        TestgetUnclearTime("gbgggbggbggbggbggbggbgbg", 10l, 2l * 5);
-        TestgetUnclearTime("bbbgggggggbbgggggggggggg", 10l, 2l * 5);
-        TestgetUnclearTime("ggggggbbbbbbgggggggggggg", 10l, 0l * 5);
-        TestgetUnclearTime("ggssgggggggggggggggggggg", 10l, 0l * 5);
-        TestgetUnclearTime("ggssbggssggggggggggggggg", 10l, 2l * 5);
-        TestgetUnclearTime("bb",                       10l, 2l * 5);
-    }
-
-    public int getSlopeOrdinal() {
-        double slope_by_minute = calculated_value_slope * 60000;
-        int ordinal = 0;
-        if(!hide_slope) {
-            if (slope_by_minute <= (-3.5)) {
-                ordinal = 7;
-            } else if (slope_by_minute <= (-2)) {
-                ordinal = 6;
-            } else if (slope_by_minute <= (-1)) {
-                ordinal = 5;
-            } else if (slope_by_minute <= (1)) {
-                ordinal = 4;
-            } else if (slope_by_minute <= (2)) {
-                ordinal = 3;
-            } else if (slope_by_minute <= (3.5)) {
-                ordinal = 2;
-            } else {
-                ordinal = 1;
-            }
-        }
-        return ordinal;
-    }
-
-    public int getMgdlValue() {
-        return (int) calculated_value;
     }
 
     public long getEpochTimestamp() {

@@ -6,14 +6,9 @@ import com.activeandroid.Model;
 import com.activeandroid.annotation.Column;
 import com.activeandroid.annotation.Table;
 import com.activeandroid.query.Select;
-import com.eveningoutpost.dexdrip.importedlibraries.usbserial.util.HexDump;
-import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
-import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.google.gson.annotations.Expose;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +18,7 @@ import java.util.UUID;
  * Created by Emma Black on 11/6/14.
  */
 
+// Ob1G5StateMachine.processNewTransmitterData
 @Table(name = "TransmitterData", id = BaseColumns._ID)
 public class TransmitterData extends Model {
     private final static String TAG = TransmitterData.class.getSimpleName();
@@ -48,6 +44,7 @@ public class TransmitterData extends Model {
     @Column(name = "uuid", index = true)
     public String uuid;
 
+    /*
     public static synchronized TransmitterData create(byte[] buffer, int len, Long timestamp) {
         if (len < 6) {
             return null;
@@ -120,6 +117,7 @@ public class TransmitterData extends Model {
         }
         return null;
     }
+    */
 
     public static synchronized TransmitterData create(int raw_data, int filtered_data, int sensor_battery_level, long timestamp) {
         TransmitterData lastTransmitterData = TransmitterData.last();
@@ -137,6 +135,7 @@ public class TransmitterData extends Model {
         return transmitterData;
     }
 
+    /*
     public static synchronized TransmitterData create(int raw_data ,int sensor_battery_level, long timestamp) {
         TransmitterData lastTransmitterData = TransmitterData.last();
         if (lastTransmitterData != null && lastTransmitterData.raw_data == raw_data && Math.abs(lastTransmitterData.timestamp - new Date().getTime()) < (Constants.MINUTE_IN_MS * 2)) { //Stop allowing duplicate data, its bad!
@@ -151,6 +150,7 @@ public class TransmitterData extends Model {
         transmitterData.save();
         return transmitterData;
     }
+    */
 
     public static TransmitterData last() {
         return new Select()

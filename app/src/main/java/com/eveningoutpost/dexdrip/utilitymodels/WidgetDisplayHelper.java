@@ -98,7 +98,7 @@ public class WidgetDisplayHelper {
                         extrastring = " \u26A0";
                     }
                 } else {
-                    extrastring = " " + dg.extra_string + ((dg.from_plugin) ? " " + context.getString(R.string.p_in_circle) : "");
+                    extrastring = " " + dg.extra_string;
                     estimated_delta = dg.delta_mgdl;
                     if (dg.warning > 1) slopeArrow = "";
                 }

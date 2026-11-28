@@ -606,8 +606,7 @@ public class Notifications extends IntentService {
                 b.setWhen(lastReading.timestamp);
                 b.setShowWhen(true);
 
-                final SpannableString deltaString = new SpannableString("Delta: " + ((dg != null) ? (dg.spannableString(dg.unitized_delta + (dg.from_plugin ? " " + context.getString(R.string.p_in_circle) : "")))
-                        : bgGraphBuilder.unitizedDeltaString(true, true)));
+                final SpannableString deltaString = new SpannableString("Delta: " + bgGraphBuilder.unitizedDeltaString(true, true));
 
                 b.setContentText(deltaString);
 
@@ -654,7 +653,7 @@ public class Notifications extends IntentService {
 
         // use a chip style notification if selected
         if (Build.VERSION.SDK_INT >= 36 && Pref.getBooleanDefaultFalse("ongoing_notification_aodchipstyle")) {
-            final SpannableString deltaString = new SpannableString("Delta: " + ((dg != null) ? (dg.spannableString(dg.unitized_delta + (dg.from_plugin ? " " + context.getString(R.string.p_in_circle) : "")))
+            final SpannableString deltaString = new SpannableString("Delta: " + ((dg != null) ? (dg.spannableString(dg.unitized_delta))
                     : bgGraphBuilder.unitizedDeltaString(true, true)));
 
             val critical = lastReading == null ? "None"

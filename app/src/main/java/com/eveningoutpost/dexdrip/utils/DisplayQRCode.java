@@ -6,8 +6,6 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.PowerManager;
-import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 
@@ -19,7 +17,6 @@ import androidx.preference.PreferenceManager;
 import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.databinding.ActivityDisplayQrcodeBinding;
 import com.eveningoutpost.dexdrip.models.JoH;
-import com.eveningoutpost.dexdrip.utilitymodels.OkHttpWrapper;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utilitymodels.PrefsViewImpl;
 import com.eveningoutpost.dexdrip.xdrip;
@@ -31,14 +28,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import lombok.val;
-import okhttp3.FormBody;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okhttp3.Response;
 
 import static com.eveningoutpost.dexdrip.models.JoH.base64decodeBytes;
 import static com.eveningoutpost.dexdrip.ui.helpers.BitmapUtil.getScreenHeight;
@@ -50,17 +41,12 @@ import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.qrmarker2;
 import static com.eveningoutpost.dexdrip.utils.QRcodeUtils.serializeBinaryPrefsMap;
 
 public class DisplayQRCode extends AppCompatActivity {
-
-
     private static final String TAG = "jamorham qr";
-    private static String send_url;
     private final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(xdrip.getAppContext());
     private static DisplayQRCode mInstance;
     private Map<String, String> prefsMap = new HashMap<>();
     private Map<String, byte[]> binaryPrefsMap = new HashMap<>();
     private String mapChecksum = "empty";
-
-
 
     private ActivityDisplayQrcodeBinding binding;
 
@@ -157,6 +143,7 @@ public class DisplayQRCode extends AppCompatActivity {
     }
 
     public static synchronized void uploadBytes(byte[] result, final int callback_option) {
+        /*
         final PowerManager.WakeLock wl = JoH.getWakeLock("uploadBytes", 1200000);
         if ((result != null) && (result.length > 0)) {
             final byte[] mykey = CipherUtils.getRandomKey();
@@ -235,6 +222,7 @@ public class DisplayQRCode extends AppCompatActivity {
         } else {
             toast("Could not read data somewhere");
         }
+        */
     }
 
     public void allSettings(View view) {
@@ -244,23 +232,6 @@ public class DisplayQRCode extends AppCompatActivity {
             uploadBytes(result, 1);
         } else {
             toast("Could not read preferences file");
-        }
-    }
-
-    private void display_final_all_settings_qr_code(final String uid, final byte[] mykey) {
-        Log.d(TAG, "Displaying final qr code: " + uid);
-        try {
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    prefsMap.put(getString(R.string.all_settings_wizard), "t");
-                    prefsMap.put("wizard_uuid", uid);
-                    prefsMap.put("wizard_key", CipherUtils.bytesToHex(mykey));
-                    showQRCode();
-                }
-            });
-        } catch (Exception e) {
-            Log.e(TAG, "Got exception displaying final qrcode: " + e.toString());
         }
     }
 

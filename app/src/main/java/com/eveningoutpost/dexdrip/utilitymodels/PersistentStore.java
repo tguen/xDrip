@@ -6,7 +6,6 @@ import android.content.SharedPreferences;
 
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.xdrip;
-import com.google.common.primitives.Bytes;
 
 import java.util.LinkedList;
 import java.util.Map;
@@ -43,14 +42,6 @@ public class PersistentStore {
         return prefs.getString(name, defaultValue);
     }
     
-    public static int getStringToInt(final String name, final int defaultValue) {
-        try {
-            return Integer.parseInt(getString(name, Integer.toString(defaultValue)));
-        } catch (Exception e) {
-            return defaultValue;
-        }
-    }
-
     public static boolean removeItem(final String pref) {
         if (prefs != null) {
             prefs.edit().remove(pref).apply();
@@ -70,28 +61,6 @@ public class PersistentStore {
 
     public static void setString(final String name, String value) {
         prefs.edit().putString(name, value).apply();
-    }
-
-    // if string is different to what we have stored then update and return true
-    public static boolean updateStringIfDifferent(final String name, final String current) {
-        if (current == null) return false; // can't handle nulls
-        if (PersistentStore.getString(name).equals(current)) return false;
-        PersistentStore.setString(name, current);
-        return true;
-    }
-
-    public static void appendString(String name, String value) {
-        setString(name, getString(name) + value);
-    }
-
-    public static void appendString(String name, String value, String delimiter) {
-        String current = getString(name);
-        if (current.length() > 0) current += delimiter;
-        setString(name, current + value);
-    }
-
-    public static void appendBytes(String name, byte[] value) {
-        setBytes(name, Bytes.concat(getBytes(name), value));
     }
 
     public static byte[] getBytes(String name) {
@@ -114,16 +83,8 @@ public class PersistentStore {
         return prefs.getLong(name, 0);
     }
 
-    public static float getFloat(String name) {
-        return prefs.getFloat(name, 0);
-    }
-
     public static void setLong(String name, long value) {
         prefs.edit().putLong(name, value).apply();
-    }
-
-    public static void setFloat(String name, float value) {
-        prefs.edit().putFloat(name, value).apply();
     }
 
     public static void setDouble(String name, double value) {
@@ -150,10 +111,6 @@ public class PersistentStore {
         final long val = getLong(name) + 1;
         setLong(name, val);
         return val;
-    }
-
-    public static void setLongZeroIfSet(String name) {
-        if (getLong(name) > 0) setLong(name, 0);
     }
 
     @SuppressLint("ApplySharedPref")

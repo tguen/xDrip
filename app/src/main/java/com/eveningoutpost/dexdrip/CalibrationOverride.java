@@ -12,7 +12,6 @@ import com.eveningoutpost.dexdrip.models.Calibration;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.Sensor;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
-import com.eveningoutpost.dexdrip.utilitymodels.UndoRedo;
 import com.eveningoutpost.dexdrip.utils.ActivityWithMenu;
 
 import static com.eveningoutpost.dexdrip.xdrip.gs;
@@ -58,7 +57,7 @@ public class CalibrationOverride extends ActivityWithMenu {
 
                             final Calibration calibration = Calibration.create(calValue, getApplicationContext());
                             if (calibration != null) {
-                                UndoRedo.addUndoCalibration(calibration.uuid);
+//                                UndoRedo.addUndoCalibration(calibration.uuid);
                                // Ob1G5StateMachine.addCalibration((int)calibration.bg, calibration.timestamp);
                                 NativeCalibrationPipe.addCalibration((int)calibration.bg, calibration.timestamp);
                                 //startWatchUpdaterService(v.getContext(), WatchUpdaterService.ACTION_SYNC_CALIBRATION, TAG);

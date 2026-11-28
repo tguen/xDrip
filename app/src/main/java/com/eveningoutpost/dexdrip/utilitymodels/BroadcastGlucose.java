@@ -117,12 +117,6 @@ public class BroadcastGlucose {
                         } else {
                             bundle.putString(Intents.EXTRA_BG_SLOPE_NAME, dg.delta_name);
                         }
-
-                        if (dg.from_plugin) {
-                            bundle.putString(Intents.XDRIP_CALIBRATION_PLUGIN, dg.plugin_name);
-                        }
-
-
                     } else {
                         final String msg = "Not locally broadcasting due to noise block level of: " + noiseBlockLevel + " and noise of; " + JoH.roundDouble(dg.noise, 1);
                         UserError.Log.e("LocalBroadcast", msg);

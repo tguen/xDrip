@@ -8,7 +8,6 @@ import android.graphics.Color;
 import android.graphics.DashPathEffect;
 import android.text.format.DateFormat;
 import android.util.Log;
-import android.util.Pair;
 import android.view.View;
 import android.widget.Toast;
 
@@ -1333,25 +1332,6 @@ public class BgGraphBuilder {
 
                         if (!treatment.hasContent()) continue;
 
-                        if (showSMB && treatment.likelySMB()) {
-                            final Pair<Float, Float> yPositions = GraphTools.bestYPosition(bgReadings, treatment.timestamp, doMgdl, false, highMark, 10 + (100d * treatment.insulin));
-                            if (yPositions.first > 0) {
-                                float yPosition = yPositions.first;
-                                yPosition = clampNonGlucoseY(yPosition + panCompensationOffset);
-                                final PointValueExtended pv = new PointValueExtended(treatment.timestamp / FUZZER, yPosition); // TEST VALUES
-                                pv.setPlumbPos(GraphTools.yposRatio(yPositions.second, yPositions.first, 0.1f));
-                                BitmapLoader.loadAndSetKey(pv, R.drawable.triangle, 180);
-                                pv.setBitmapTint(getCol(X.color_smb_icon));
-                                pv.setBitmapScale((float) (0.5f + (treatment.insulin * 5f))); // 0.1U == 100% 0.2U = 150%
-                                pv.note = "SMB: " + JoH.qs(treatment.insulin, 2) + "U" + (treatment.notes != null ? " " + treatment.notes : "");
-                                pv.real_timestamp = treatment.timestamp;
-                                smbValues.add(pv);
-                                continue;
-                            } else {
-                                UserError.Log.d(TAG, "Could not determine a good position to use for SMB");
-                            }
-                        }
-
                         /*
                         if (treatment.noteOnly()) {
                             final HPointValue pv = NoteClassifier.noteToPointValue(treatment.notes);
@@ -1382,9 +1362,6 @@ public class BgGraphBuilder {
                         float yPosition = clampNonGlucoseY((float) height + windowBottomOffset);
                         final PointValueExtended pv = new PointValueExtended((double) (treatment.timestamp / FUZZER), yPosition);
                         pv.real_timestamp = treatment.timestamp;
-                        if (treatment.isPenSyncedDose()) {
-                            pv.setType(PointValueExtended.AdjustableDose).setUUID(treatment.uuid);
-                        }
                         String mylabel = "";
                         if (treatment.insulin > 0) {
                             if (mylabel.length() > 0)
@@ -1397,20 +1374,6 @@ public class BgGraphBuilder {
                             mylabel = mylabel + (JoH.qs(treatment.carbs, 1) + "g").replace(".0g", "g");
                         }
                         pv.setLabel(mylabel); // standard label
-
-                        // show basal dose as blue syringe icon
-                        if (treatment.isBasalOnly()) {
-                            //pv.setBitmapScale((float) (0.5f + (treatment.insulin * 5f))); // 0.1U == 100% 0.2U = 150%
-                            BitmapLoader.loadAndSetKey(pv, R.drawable.ic_eyedropper_variant_grey600_24dp, 0);
-                            pv.setBitmapTint(getCol(X.color_basal_tbr));
-                            final Pair<Float, Float> yPositions = GraphTools.bestYPosition(bgReadings, treatment.timestamp, doMgdl, false, highMark, 27d + (18d * consecutiveCloseIcons));
-                            yPosition = clampNonGlucoseY(yPositions.first + panCompensationOffset);
-                            pv.set(treatment.timestamp / FUZZER, yPosition);
-                            pv.note = treatment.getBestShortText();
-                            iconValues.add(pv);
-                            lastIconTimestamp = treatment.timestamp;
-                            continue;
-                        }
 
                         //Log.d(TAG, "watchkeypad pv.mylabel: " + mylabel);
                         if ((treatment.notes != null) && (treatment.notes.length() > 0)) {

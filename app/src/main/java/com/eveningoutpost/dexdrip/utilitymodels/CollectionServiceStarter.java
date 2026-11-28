@@ -18,9 +18,6 @@ import com.eveningoutpost.dexdrip.xdrip;
 // TODO everything started here must be capable of being foreground if it is started with compat - really everything should be started with compat!
 
 public class CollectionServiceStarter {
-
-    public static final String pref_run_wear_collector = "run_wear_collector"; // only used on wear but here for code compatibility
-
     private Context mContext;
     private static final String TAG = CollectionServiceStarter.class.getSimpleName();
 

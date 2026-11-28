@@ -8,6 +8,9 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.drawerlayout.widget.DrawerLayout;
+
 import com.eveningoutpost.dexdrip.calibrations.NativeCalibrationPipe;
 import com.eveningoutpost.dexdrip.g5model.FirmwareCapability;
 import com.eveningoutpost.dexdrip.models.BloodTest;
@@ -19,13 +22,7 @@ import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.utilitymodels.Constants;
 import com.eveningoutpost.dexdrip.utilitymodels.PersistentStore;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
-import com.eveningoutpost.dexdrip.utilitymodels.UndoRedo;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
-
-import java.util.UUID;
-
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.drawerlayout.widget.DrawerLayout;
 
 import static com.eveningoutpost.dexdrip.services.Ob1G5CollectionService.getTransmitterID;
 
@@ -47,7 +44,7 @@ public class AddCalibration extends AppCompatActivity implements NavigationDrawe
         setContentView(R.layout.activity_add_calibration);
         JoH.fixActionBar(this);
         addListenerOnButton();
-        automatedCalibration();
+//        automatedCalibration();
     }
 
     @Override
@@ -55,7 +52,7 @@ public class AddCalibration extends AppCompatActivity implements NavigationDrawe
         super.onResume();
         mNavigationDrawerFragment = (NavigationDrawerFragment) getFragmentManager().findFragmentById(R.id.navigation_drawer);
         mNavigationDrawerFragment.setUp(R.id.navigation_drawer, (DrawerLayout) findViewById(R.id.drawer_layout), getString(R.string.add_calibration), this);
-        automatedCalibration();
+//        automatedCalibration();
     }
 
     @Override
@@ -76,17 +73,16 @@ public class AddCalibration extends AppCompatActivity implements NavigationDrawe
                 final String cal_source = extras.getString("cal_source", "unknown");
                 final long timestamp = extras.getLong("timestamp", -1);
                 final String bg_age = extras.getString("bg_age");
-                final String from_external = extras.getString("from_external", "false");
-                final String from_interactive = extras.getString("from_interactive", "false");
+//                final String from_external = extras.getString("from_external", "false");
+//                final String from_interactive = extras.getString("from_interactive", "false");
                 final String note_only = extras.getString("note_only", "false");
-                final String allow_undo = extras.getString("allow_undo", "false");
 
                 if (JoH.msSince(timestamp) < 0 || JoH.msSince(timestamp) > Constants.SECOND_IN_MS * 20) {
                     UserError.Log.wtf(TAG, "Blocked auto-calibration with out of range timestamp: " + JoH.dateTimeText(timestamp) + " " + timestamp + " from " + cal_source);
                     return;
                 }
 
-                if ((Sensor.isActive() || Home.get_follower())) {
+                if (Sensor.isActive()) {
 
                     if (!TextUtils.isEmpty(string_value)) {
                         if (!TextUtils.isEmpty(bg_age)) {
@@ -115,8 +111,6 @@ public class AddCalibration extends AppCompatActivity implements NavigationDrawe
                                                 lastExternalCalibrationValue = PersistentStore.getDouble(LAST_EXTERNAL_CALIBRATION);
                                             }
                                             if (calValue != lastExternalCalibrationValue) {
-
-                                                if (!Home.get_follower()) {
                                                     lastExternalCalibrationValue = calValue;
                                                     PersistentStore.setDouble(LAST_EXTERNAL_CALIBRATION, calValue);
                                                     UserError.Log.uel(TAG, "Creating auto calibration from: " + calValue + " requested: " + JoH.dateTimeText(timestamp) + " from source: " + cal_source);
@@ -130,24 +124,13 @@ public class AddCalibration extends AppCompatActivity implements NavigationDrawe
                                                     }
 
                                                     final Calibration calibration = Calibration.create(calValue, bgAgeNumber, getApplicationContext(), (note_only.equals("true")), localEstimatedInterstitialLagSeconds);
-                                                    if ((calibration != null) && allow_undo.equals("true") && (JoH.msSince(calibration.timestamp) < Constants.HOUR_IN_MS)) {
-                                                        UndoRedo.addUndoCalibration(calibration.uuid);
-                                                    }
+//                                                    if ((calibration != null) && allow_undo.equals("true") && (JoH.msSince(calibration.timestamp) < Constants.HOUR_IN_MS)) {
+//                                                        UndoRedo.addUndoCalibration(calibration.uuid);
+//                                                    }
                                                     if (calibration != null) {
                                                         //Ob1G5StateMachine.addCalibration((int)calibration.bg, calibration.timestamp);
                                                         NativeCalibrationPipe.addCalibration((int) calibration.bg, calibration.timestamp);
                                                     }
-                                                    //startWatchUpdaterService(getApplicationContext(), WatchUpdaterService.ACTION_SYNC_CALIBRATION, TAG);
-                                                } else {
-                                                    // follower sends the calibration data onwards only if sourced from interactive request
-                                                    if (from_interactive.equals("true")) {
-                                                        Log.d(TAG, "Interactive calibration and we are follower so sending to master");
-                                                        sendFollowerCalibration(calValue, bgAgeNumber);
-                                                    } else {
-                                                        Log.d(TAG, "Not an interactive calibration so not sending to master");
-                                                    }
-                                                }
-
                                             } else {
                                                 UserError.Log.e(TAG, "Ignoring Remote calibration value as identical to last one: " + calValue);
                                             }
@@ -193,7 +176,6 @@ public class AddCalibration extends AppCompatActivity implements NavigationDrawe
                         try {
                             final double calValue = JoH.tolerantParseDouble(string_value);
 
-                            if (!Home.get_follower()) {
                                 double bg = calValue;
                                 if (unit.compareTo("mgdl") != 0) {
                                     bg = bg * Constants.MMOLL_TO_MGDL;
@@ -202,8 +184,8 @@ public class AddCalibration extends AppCompatActivity implements NavigationDrawe
                                 if (DexCollectionType.hasDexcomRaw() && FirmwareCapability.isTransmitterRawIncapable(getTransmitterID())) { // Firefly only
 
                                     JoH.clearCache();
-                                    final Calibration Calibration = new Calibration();
-                                    final Sensor sensor = Sensor.currentSensor();
+//                                    final Calibration Calibration = new Calibration();
+//                                    final Sensor sensor = Sensor.currentSensor();
                                     JoH.static_toast_long("Sending Blood Test to Transmitter");
 
                                     if (!Pref.getBooleanDefaultFalse("bluetooth_meter_for_calibrations_auto")) {
@@ -212,7 +194,7 @@ public class AddCalibration extends AppCompatActivity implements NavigationDrawe
                                 } else {
                                     Calibration calibration = Calibration.create(calValue, getApplicationContext());
                                     if (calibration != null) {
-                                        UndoRedo.addUndoCalibration(calibration.uuid);
+//                                        UndoRedo.addUndoCalibration(calibration.uuid);
                                         //startWatchUpdaterService(v.getContext(), WatchUpdaterService.ACTION_SYNC_CALIBRATION, TAG);
                                         //Ob1G5StateMachine.addCalibration((int)calibration.bg, calibration.timestamp);
                                         NativeCalibrationPipe.addCalibration((int) calibration.bg, calibration.timestamp);
@@ -222,10 +204,6 @@ public class AddCalibration extends AppCompatActivity implements NavigationDrawe
                                         // TODO probably follower must ensure it has a valid sensor regardless..
                                     }
                                 }
-                            } else if (Home.get_follower()) {
-                                // Sending the data for the master to update the main tables.
-                                sendFollowerCalibration(calValue, 0); // default offset is 0
-                            }
                             Intent tableIntent = new Intent(v.getContext(), Home.class);
                             startActivity(tableIntent);
 
@@ -243,13 +221,5 @@ public class AddCalibration extends AppCompatActivity implements NavigationDrawe
             }
         });
 
-    }
-
-    // helper function for sending calibrations to master when we are follower
-    public static void sendFollowerCalibration(double calValue, long offset) {
-        Log.d(TAG, "sendFollowerCalibration: " + calValue + " " + offset);
-        final String uuid = UUID.randomUUID().toString();
-        UndoRedo.addUndoCalibration(uuid);
-        JoH.static_toast_long("Calibration sent to master for processing");
     }
 }

@@ -6,8 +6,6 @@ package com.eveningoutpost.dexdrip;
  * Multi-page plugin style status entry lists
  */
 
-import static com.eveningoutpost.dexdrip.utils.DexCollectionType.DexcomG5;
-
 import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -17,7 +15,6 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
-import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -44,6 +41,8 @@ import com.eveningoutpost.dexdrip.utils.DexCollectionType;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+
+import static com.eveningoutpost.dexdrip.utils.DexCollectionType.DexcomG5;
 
 
 public class MegaStatus extends ActivityWithMenu {
@@ -254,16 +253,6 @@ public class MegaStatus extends ActivityWithMenu {
 
         if (sectionList.size() > 1)
             startupInfo(); // show swipe message if there is a page to swipe to
-    }
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        // Inflate the menu; this adds items to the action bar if it is present.
-//        if (FloatingLocaleActivityWithScreenshot.localeString == null) {
-            // only if we are not forced to a locale
-            getMenuInflater().inflate(R.menu.menu_mega_status, menu);
-//        }
-        return true;
     }
 
     private void startupInfo() {

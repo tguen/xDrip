@@ -12,6 +12,8 @@ import android.os.IBinder;
 import android.os.Parcelable;
 import android.os.PowerManager;
 
+import androidx.preference.PreferenceManager;
+
 import com.eveningoutpost.dexdrip.BestGlucose;
 import com.eveningoutpost.dexdrip.models.Accuracy;
 import com.eveningoutpost.dexdrip.models.ActiveBgAlert;
@@ -38,7 +40,6 @@ import com.eveningoutpost.dexdrip.xdrip;
 import java.util.HashMap;
 import java.util.Map;
 
-import androidx.preference.PreferenceManager;
 import lecho.lib.hellocharts.model.Line;
 
 import static com.eveningoutpost.dexdrip.utilitymodels.Constants.DAY_IN_MS;
@@ -169,16 +170,6 @@ public class BroadcastService extends Service {
                                 break;
                             }
                             serviceIntent.putExtra(Const.INTENT_ALERT_TYPE, activeAlertType);
-                            startService = true;
-                            break;
-                        case Const.CMD_ADD_TREATMENT: //so it would be possible to add treatment via watch
-                            timeStamp = intent.getLongExtra("timeStamp", JoH.tsl());
-                            double carbs = intent.getDoubleExtra("carbs", 0);
-                            double insulin = intent.getDoubleExtra("insulin", 0);
-                            Treatments.create(carbs, insulin, timeStamp);
-                            function = Const.CMD_REPLY_MSG;
-                            serviceIntent.putExtra(Const.INTENT_REPLY_MSG, "Treatment were added");
-                            serviceIntent.putExtra(Const.INTENT_REPLY_CODE, Const.INTENT_REPLY_CODE_OK);
                             startService = true;
                             break;
                         case Const.CMD_STAT_INFO:

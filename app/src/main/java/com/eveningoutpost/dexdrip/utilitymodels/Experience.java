@@ -3,21 +3,19 @@ package com.eveningoutpost.dexdrip.utilitymodels;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
-import androidx.annotation.StringRes;
 
-import com.eveningoutpost.dexdrip.BuildConfig;
 import com.eveningoutpost.dexdrip.Home;
+import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.models.BgReading;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.UserError;
-import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.utils.Preferences;
 import com.eveningoutpost.dexdrip.utils.SdcardImportExport;
-import com.eveningoutpost.dexdrip.xdrip;
 import com.google.common.collect.ImmutableSet;
 
-import java.io.File;
 import java.util.Locale;
+
+import static com.eveningoutpost.dexdrip.xdrip.gs;
 
 /**
  * Created by jamorham on 22/01/2017.
@@ -32,26 +30,8 @@ public class Experience {
 
     // caches
     private static boolean got_data = false;
-    private static boolean not_newbie = false;
 
     private static STEP_STATE stepState = null;
-
-    // only call this once
-    public static boolean isNewbie() {
-        if (not_newbie) return false;
-        final long installed_time = Pref.getLong(MARKER, -1);
-        if (installed_time > 0) {
-            UserError.Log.d(TAG, "First Installed " + JoH.niceTimeSince(installed_time) + " ago");
-            not_newbie = true;
-            return false;
-        } else {
-            // probably newbie
-
-            if (gotData()) return false;
-            UserError.Log.d(TAG, "Looks like a Newbie");
-            return true;
-        }
-    }
 
     public static void newbieSetupComplete() {
         Pref.setLong(MARKER, JoH.tsl());
@@ -62,10 +42,6 @@ public class Experience {
         return installed_time > 0 && (JoH.msSince(installed_time) > millis);
     }
 
-    public static boolean ageOfThisBuildAtLeast(long millis) {
-        return JoH.msSince(BuildConfig.buildTimestamp) > millis;
-    }
-
     public static boolean gotData() {
         if (got_data) return true;
         if (BgReading.last(true) != null) {
@@ -74,16 +50,6 @@ public class Experience {
         } else {
             return false;
         }
-    }
-
-    public static boolean backupAvailable() {
-        final String backup_file = Pref.getString("last-saved-database-zip", "");
-        if (backup_file.length() > 0) {
-            if (new File(backup_file).exists()) {
-                return true;
-            }
-        }
-        return false;
     }
 
 
@@ -130,7 +96,7 @@ public class Experience {
                             Pref.setString("units", "mmol");
                             Preferences.handleUnitsChange(null, "mmol", null);
                             Home.staticRefreshBGCharts();
-                            JoH.static_toast_long(getString(R.string.settings_updated_to_mmol));
+                            JoH.static_toast_long(gs(R.string.settings_updated_to_mmol));
 
                         }
                     });
@@ -163,10 +129,6 @@ public class Experience {
         return false;
     }
 
-    private static String getString(@StringRes final int id) {
-        return xdrip.gs(id);
-    }
-
     public static void skipStep(final Activity activity) {
         advanceStep();
         processSteps(activity);
@@ -182,10 +144,6 @@ public class Experience {
         CHECK_UNITS,
         DONE;
 
-
-        STEP_STATE next() {
-            return next(this);
-        }
 
         static STEP_STATE next(STEP_STATE current) {
             STEP_STATE previous = null;

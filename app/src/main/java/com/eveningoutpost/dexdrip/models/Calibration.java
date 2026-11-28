@@ -17,8 +17,6 @@ import com.eveningoutpost.dexdrip.Home;
 import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.calibrations.CalibrationAbstract;
 import com.eveningoutpost.dexdrip.calibrations.NativeCalibrationPipe;
-import com.eveningoutpost.dexdrip.importedlibraries.dexcom.records.CalRecord;
-import com.eveningoutpost.dexdrip.importedlibraries.dexcom.records.CalSubrecord;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
 import com.eveningoutpost.dexdrip.services.Ob1G5CollectionService;
 import com.eveningoutpost.dexdrip.utilitymodels.BgSendQueue;
@@ -26,8 +24,6 @@ import com.eveningoutpost.dexdrip.utilitymodels.Constants;
 import com.eveningoutpost.dexdrip.utilitymodels.Notifications;
 import com.eveningoutpost.dexdrip.utilitymodels.Pref;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.Expose;
 
 import java.util.ArrayList;
@@ -51,26 +47,6 @@ class DexParameters extends SlopeParameters {
         DEFAULT_HIGH_SLOPE_HIGH = 1.5;
         DEFAULT_HIGH_SLOPE_LOW = 1.4;
     }
-
-}
-
-
-class DexOldSchoolParameters extends SlopeParameters {
-    /*
-    Previous defaults up until 20th March 2017
-     */
-    DexOldSchoolParameters() {
-        LOW_SLOPE_1 = 0.95;
-        LOW_SLOPE_2 = 0.85;
-        HIGH_SLOPE_1 = 1.3;
-        HIGH_SLOPE_2 = 1.4;
-        DEFAULT_LOW_SLOPE_LOW = 1.08;
-        DEFAULT_LOW_SLOPE_HIGH = 1.15;
-        DEFAULT_SLOPE = 1;
-        DEFAULT_HIGH_SLOPE_HIGH = 1.3;
-        DEFAULT_HIGH_SLOPE_LOW = 1.2;
-    }
-
 }
 
 /**
@@ -320,108 +296,6 @@ public class Calibration extends Model {
         }
         CalibrationRequest.createOffset(lowerCalibration.bg, 35);
         Notifications.staticUpdateNotification();
-    }
-
-    //Create Calibration Checkin Dexcom Bluetooth Share
-    public static void create(CalRecord[] calRecords, long addativeOffset, Context context) {
-        create(calRecords, context, false, addativeOffset);
-    }
-
-    public static void create(CalRecord[] calRecords, Context context) {
-        create(calRecords, context, false, 0);
-    }
-
-    // Bluetooth Share
-    public static void create(CalRecord[] calRecords, Context context, boolean override, long addativeOffset) {
-        //TODO: Change calibration.last and other queries to order calibrations by timestamp rather than ID
-        Log.i("CALIBRATION-CHECK-IN: ", "Creating Calibration Record");
-        Sensor sensor = Sensor.currentSensor();
-        CalRecord firstCalRecord = calRecords[0];
-        CalRecord secondCalRecord = calRecords[0];
-//        CalRecord secondCalRecord = calRecords[calRecords.length - 1];
-        //TODO: Figgure out how the ratio between the two is determined
-        double calSlope = ((secondCalRecord.getScale() / secondCalRecord.getSlope()) + (3 * firstCalRecord.getScale() / firstCalRecord.getSlope())) * 250;
-
-        double calIntercept = (((secondCalRecord.getScale() * secondCalRecord.getIntercept()) / secondCalRecord.getSlope()) + ((3 * firstCalRecord.getScale() * firstCalRecord.getIntercept()) / firstCalRecord.getSlope())) / -4;
-        if (sensor != null) {
-            for (int i = 0; i < firstCalRecord.getCalSubrecords().length - 1; i++) {
-                if (((firstCalRecord.getCalSubrecords()[i] != null && Calibration.is_new(firstCalRecord.getCalSubrecords()[i], addativeOffset))) || (i == 0 && override)) {
-                    CalSubrecord calSubrecord = firstCalRecord.getCalSubrecords()[i];
-
-                    Calibration calibration = new Calibration();
-                    calibration.bg = calSubrecord.getCalBGL();
-                    calibration.timestamp = calSubrecord.getDateEntered().getTime() + addativeOffset;
-                    calibration.raw_timestamp = calibration.timestamp;
-                    if (calibration.timestamp > new Date().getTime()) {
-                        Log.d(TAG, "ERROR - Calibration timestamp is from the future, wont save!");
-                        return;
-                    }
-                    calibration.raw_value = calSubrecord.getCalRaw() / 1000;
-                    calibration.slope = calSlope;
-                    calibration.intercept = calIntercept;
-
-                    calibration.sensor_confidence = ((-0.0018 * calibration.bg * calibration.bg) + (0.6657 * calibration.bg) + 36.7505) / 100;
-                    if (calibration.sensor_confidence <= 0) {
-                        calibration.sensor_confidence = 0;
-                    }
-                    calibration.slope_confidence = 0.8; //TODO: query backwards to find this value near the timestamp
-                    calibration.estimate_raw_at_time_of_calibration = calSubrecord.getCalRaw() / 1000;
-                    calibration.sensor = sensor;
-                    calibration.sensor_age_at_time_of_estimation = calibration.timestamp - sensor.started_at;
-                    calibration.uuid = UUID.randomUUID().toString();
-                    calibration.sensor_uuid = sensor.uuid;
-                    calibration.check_in = true;
-
-                    calibration.first_decay = firstCalRecord.getDecay();
-                    calibration.second_decay = secondCalRecord.getDecay();
-                    calibration.first_slope = firstCalRecord.getSlope();
-                    calibration.second_slope = secondCalRecord.getSlope();
-                    calibration.first_scale = firstCalRecord.getScale();
-                    calibration.second_scale = secondCalRecord.getScale();
-                    calibration.first_intercept = firstCalRecord.getIntercept();
-                    calibration.second_intercept = secondCalRecord.getIntercept();
-
-                    calibration.save();
-                    Calibration.requestCalibrationIfRangeTooNarrow();
-//                    newFingerStickData();
-                }
-            }
-            if (firstCalRecord.getCalSubrecords()[0] != null && firstCalRecord.getCalSubrecords()[2] == null) {
-                if (Calibration.latest(2).size() == 1) {
-                    Calibration.create(calRecords, context, true, 0);
-                }
-            }
-            Notifications.start();
-        }
-    }
-
-    public static boolean is_new(CalSubrecord calSubrecord, long addativeOffset) {
-        Sensor sensor = Sensor.currentSensor();
-        Calibration calibration = new Select()
-                .from(Calibration.class)
-                .where("Sensor = ? ", sensor.getId())
-                .where("timestamp <= ?", calSubrecord.getDateEntered().getTime() + addativeOffset + (1000 * 60 * 2))
-                .orderBy("timestamp desc")
-                .executeSingle();
-        if (calibration != null && Math.abs(calibration.timestamp - (calSubrecord.getDateEntered().getTime() + addativeOffset)) < (4 * 60 * 1000)) {
-            Log.d("CAL CHECK IN ", "Already have that calibration!");
-            return false;
-        } else {
-            Log.d("CAL CHECK IN ", "Looks like a new calibration!");
-            return true;
-        }
-    }
-
-    public static Calibration getForTimestamp(double timestamp) {
-        Sensor sensor = Sensor.currentSensor();
-        return new Select()
-                .from(Calibration.class)
-                .where("Sensor = ? ", sensor.getId())
-                .where("slope_confidence != 0")
-                .where("sensor_confidence != 0")
-                .where("timestamp < ?", timestamp)
-                .orderBy("timestamp desc")
-                .executeSingle();
     }
 
     public static Double getConvertedBg(double bg) {
@@ -686,12 +560,6 @@ public class Calibration extends Model {
 
     @NonNull
     private static SlopeParameters getSlopeParameters() {
-
-        if (Pref.getBooleanDefaultFalse("engineering_mode") && Pref.getBooleanDefaultFalse("old_school_calibration_mode")) {
-            JoH.static_toast_long("Using old pre-2017 calibration mode!");
-            return new DexOldSchoolParameters();
-        }
-
         return new DexParameters();
     }
 
@@ -850,14 +718,6 @@ public class Calibration extends Model {
         return JoH.msSince(calibration.timestamp);
     }
 
-
-    public String toS() {
-        Gson gson = new GsonBuilder()
-                .excludeFieldsWithoutExposeAnnotation()
-                .serializeSpecialFloatingPointValues()
-                .create();
-        return gson.toJson(this);
-    }
 
     public static Calibration byuuid(String uuid) {
         if (uuid == null) return null;

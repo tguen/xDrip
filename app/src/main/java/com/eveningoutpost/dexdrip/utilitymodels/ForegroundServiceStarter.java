@@ -20,7 +20,6 @@ public class ForegroundServiceStarter {
 
     final private Service mService;
     final private Context mContext;
-    //final private Handler mHandler;
 
 
     public ForegroundServiceStarter(Context context, Service service) {
@@ -37,9 +36,6 @@ public class ForegroundServiceStarter {
             return;
         }
         Log.d(TAG, "should be moving to foreground");
-        // mHandler.post(new Runnable() {
-        //     @Override
-        //     public void run() {
         // TODO use constants
         final long end = System.currentTimeMillis() + (60000 * 5);
         final long start = end - (60000 * 60 * 3) - (60000 * 10);
@@ -63,9 +59,6 @@ public class ForegroundServiceStarter {
         } else {
             mService.startForeground(ongoingNotificationId, new Notifications().createOngoingNotification(new BgGraphBuilder(mContext, start, end), mContext));
         }
-
-        //     }
-        // });
 
     }
 

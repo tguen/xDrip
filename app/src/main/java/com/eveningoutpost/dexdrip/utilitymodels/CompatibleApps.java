@@ -5,22 +5,14 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 
+import androidx.core.app.NotificationCompat;
+
 import com.eveningoutpost.dexdrip.BuildConfig;
 import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.xdrip;
 
-import androidx.core.app.NotificationCompat;
-
 import static com.eveningoutpost.dexdrip.xdrip.gs;
-
-
-/**
- * Created by jamorham on 01/11/2017.
- *
- * Prompt helpfully about other compatible apps within the device ecosystem.
- *
- */
 
 public class CompatibleApps {
     public final static String TAG = CompatibleApps.class.getSimpleName();
